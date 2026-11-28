@@ -1,8 +1,6 @@
 package eu.kanade.tachiyomi.extension.fr.japscan
 
 import android.annotation.SuppressLint
-import android.content.ComponentName
-import android.content.Intent
 import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
@@ -10,7 +8,6 @@ import android.util.Base64
 import android.util.Log
 import android.view.View
 import android.webkit.ConsoleMessage
-import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -34,7 +31,6 @@ import keiyoushi.source.SMangaUpdate
 import keiyoushi.utils.applicationContext
 import keiyoushi.utils.asJsoup
 import keiyoushi.utils.getPreferencesLazy
-import keiyoushi.utils.runWebView
 import keiyoushi.utils.toJsonString
 import keiyoushi.utils.tryParseDate
 import kotlinx.coroutines.CancellationException
@@ -46,6 +42,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.FormBody
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
@@ -55,6 +52,7 @@ import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
+import org.json.JSONArray
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 import java.io.ByteArrayInputStream
@@ -74,7 +72,6 @@ import java.util.Locale
 import java.util.UUID
 import kotlin.coroutines.resume
 import kotlin.time.Duration.Companion.hours
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
@@ -113,6 +110,10 @@ abstract class Japscan :
     /** Final URL when the chapter redirected elsewhere, which means it no longer exists. */
     @Volatile
     private var redirectedTo: String? = null
+
+    /** Wall clock until which the captcha endpoint refuses validations; 0 when it accepts them. */
+    @Volatile
+    private var captchaBlockedUntil: Long = 0L
 
     // Which same-origin requests the reader makes during the current capture: the page list has to
     // come from one of them, so seeing them (or not) tells a dead script from a blocked endpoint.
@@ -180,25 +181,36 @@ abstract class Japscan :
     override suspend fun getSearchMangaList(page: Int, query: String, filters: FilterList): MangasPage {
         if (query.isBlank()) return getPopularManga(page)
 
-        // Two catalogues, two listings: /mangas/ holds manga, manhwa and manhua while /bds/ is the
-        // Bande Dessinée catalogue. Both use the same markup and accept ?search=, so query both and
-        // de-duplicate, exactly like the server does.
-        val mangas = parseMangaList(
-            client.get(searchUrl("mangas", query, page), Fetch.NONE).asJsoup(),
-        )
-        val bds = runCatchingCancellable {
-            parseMangaList(client.get(searchUrl("bds", query, page), Fetch.NONE).asJsoup())
-        }.getOrNull()
+        // The site answers its live search with JSON on `POST /ls/`, and that is the only search
+        // route open to a plain client: the paginated catalogue (`/mangas/?search=`) sits behind
+        // Cloudflare and answers 403 without a browser session. The endpoint caps at 30 results
+        // and has no pagination, so a search is exactly one request and one page.
+        if (page > 1) return MangasPage(emptyList(), false)
 
-        val items = (mangas.mangas + (bds?.mangas ?: emptyList())).distinctBy { it.url }
-        return MangasPage(items, mangas.hasNextPage || bds?.hasNextPage == true)
+        val request = Request.Builder()
+            .url("$baseUrl/ls/")
+            .header("X-Requested-With", "XMLHttpRequest")
+            .post(FormBody.Builder().add("search", query).build())
+            .build()
+
+        val payload = runCatchingCancellable {
+            client.newCall(request).execute().use { response ->
+                if (response.isSuccessful) response.body.string() else null
+            }
+        }.getOrNull() ?: return MangasPage(emptyList(), false)
+
+        val results = runCatching { JSONArray(payload) }.getOrNull() ?: return MangasPage(emptyList(), false)
+        val mangas = (0 until results.length()).mapNotNull { index ->
+            val item = results.optJSONObject(index) ?: return@mapNotNull null
+            val url = item.optString("url").takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            SManga.create().apply {
+                setUrlWithoutDomain(url)
+                title = item.optString("name")
+                thumbnail_url = item.optString("image").takeIf { it.isNotEmpty() }?.let { baseUrl + it }
+            }
+        }
+        return MangasPage(mangas, false)
     }
-
-    /** Builds a `/<catalogue>/?search=…&p=…` listing URL for [catalogue]. */
-    private fun searchUrl(catalogue: String, query: String, page: Int): HttpUrl = "$baseUrl/$catalogue/".toHttpUrl().newBuilder()
-        .addQueryParameter("search", query)
-        .addQueryParameter("p", page.toString())
-        .build()
 
     override suspend fun getMangaByUrl(url: HttpUrl): SManga? {
         if (url.host != baseUrl.toHttpUrl().host) return null
@@ -378,21 +390,42 @@ abstract class Japscan :
             completed = retry.second
         }
         if (captured.isEmpty() && readerJsInterface.cloudflareSeen) {
-            // A Cloudflare challenge cannot be answered by a detached WebView: hand it to the same
-            // visible window the app would use, then try again.
-            Log.w("JapscanReader", "Cloudflare challenge in the WebView, asking the user to clear it")
-            askUserForWebViewCaptcha(chapterUrl, isReader)
-            val afterChallenge = capturePages(chapterUrl, urlSegment, isWebtoon)
-            captured = afterChallenge.first
-            completed = afterChallenge.second
+            // Nothing here opens a window: the retries below reload the chapter, and a challenge
+            // the browser passes on its own is passed on the next load.
+            Log.w("JapscanReader", "Cloudflare challenge seen in the capture WebView, retrying")
+        }
+        // A rate limit is not a captcha nobody can solve: the site simply refuses validations for
+        // a minute, and waiting is both the transparent answer and the only one that does not
+        // spend more of the same budget. Several rounds, because the window restarts on every
+        // refused attempt and one wait rarely lands exactly on its end.
+        var cooldownRound = 0
+        while (captured.isEmpty() && readerJsInterface.captchaSeen &&
+            System.currentTimeMillis() < captchaBlockedUntil && cooldownRound < CAPTCHA_COOLDOWN_ROUNDS
+        ) {
+            cooldownRound++
+            val wait = captchaBlockedUntil - System.currentTimeMillis()
+            Log.w("JapscanReader", "captcha rate-limited, waiting ${wait / 1000}s (round $cooldownRound)")
+            delay(wait)
+            val afterWait = capturePages(chapterUrl, urlSegment, isWebtoon)
+            captured = afterWait.first
+            completed = afterWait.second
+            val freshCaptcha = readerJsInterface.captchaPageHtml
+            if (captured.isEmpty() && freshCaptcha != null && solveChallengeFromHtml(freshCaptcha, chapterUrl)) {
+                val afterSolve = capturePages(chapterUrl, urlSegment, isWebtoon)
+                captured = afterSolve.first
+                completed = afterSolve.second
+            }
         }
         if (captured.isEmpty() && readerJsInterface.captchaSeen) {
-            // Only a visible WebView can clear what is left.
-            Log.w("JapscanReader", "captcha still up after $captchaRounds rounds, asking the user to solve it")
-            askUserForWebViewCaptcha(chapterUrl, isReader)
-            val afterUser = capturePages(chapterUrl, urlSegment, isWebtoon)
-            captured = afterUser.first
-            completed = afterUser.second
+            // No window for this one either: the captcha is a POST away, so a fresh puzzle and the
+            // solver are tried again instead of handing the work to the user.
+            Log.w("JapscanReader", "captcha still up after $captchaRounds rounds, retrying the solver")
+            val captchaHtml = readerJsInterface.captchaPageHtml
+            if (captchaHtml != null && solveChallengeFromHtml(captchaHtml, chapterUrl)) {
+                val afterSolve = capturePages(chapterUrl, urlSegment, isWebtoon)
+                captured = afterSolve.first
+                completed = afterSolve.second
+            }
         }
         // The site intermittently serves the reader with an empty page list: the HTML is the real
         // chapter page, but it carries no pages and no third-party script. Nothing on our side
@@ -447,62 +480,6 @@ abstract class Japscan :
         return captured.mapIndexed { i, path -> Page(i, imageUrl = "https://$CACHE_HOST$path") }
     }
 
-    private fun openCaptchaWebView(chapterUrl: String) {
-        val context = applicationContext
-        try {
-            val intent = Intent().apply {
-                component = ComponentName(context, "eu.kanade.tachiyomi.ui.webview.WebViewActivity")
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                putExtra("url_key", chapterUrl)
-                putExtra("source_key", id)
-                putExtra("title_key", "Résolvez le captcha, fermez la Webview et réouvrez le chapitre.")
-            }
-            context.startActivity(intent)
-        } catch (_: Exception) {
-            // Suwayomi etc.
-            throw Exception("Résolvez le captcha de ce chapitre depuis la WebView et réouvrez le chapitre.")
-        }
-    }
-
-    /**
-     * Last resort: the site captcha that only a real WebView sees survived every automatic attempt,
-     * so open the visible WebView and give the user a moment before retrying.
-     */
-    private suspend fun askUserForWebViewCaptcha(chapterUrl: String, isReader: Boolean) {
-        warmupWebViewSession()
-        openCaptchaWebView(chapterUrl)
-        delay(CAPTCHA_WEBVIEW_WAIT)
-        // The clearance the user earned has to reach the cookie store the capture WebView reads
-        // from, or the next attempt starts on the challenge again.
-        runCatching { CookieManager.getInstance().flush() }
-        // Leaving the WebView on screen once the challenge is cleared is just in the way.
-        closeVisibleWebView(isReader)
-        // Cloudflare commits its cookie just after the page settles; retrying instantly is what
-        // made a freshly cleared challenge look like an empty chapter.
-        delay(2.seconds)
-    }
-
-    private fun closeVisibleWebView(isReader: Boolean) {
-        val context = applicationContext
-        runCatching {
-            val target = if (isReader) {
-                "eu.kanade.tachiyomi.ui.reader.ReaderActivity"
-            } else {
-                "eu.kanade.tachiyomi.ui.main.MainActivity"
-            }
-            context.startActivity(
-                Intent().apply {
-                    component = ComponentName(context, target)
-                    addFlags(
-                        Intent.FLAG_ACTIVITY_NEW_TASK or
-                            Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                            Intent.FLAG_ACTIVITY_SINGLE_TOP,
-                    )
-                },
-            )
-        }.onFailure { Log.d("JapscanReader", "could not close the visible WebView: ${it.message}") }
-    }
-
     /**
      * Solves the strip-ordering captcha from any page HTML: the copy the HTTP client got, or the one
      * the WebView fetched for itself when the captcha is only shown to a real browser.
@@ -522,6 +499,13 @@ abstract class Japscan :
         val answers = runCatching { orderUuidsByImageVerticalityRanked(items, CAPTCHA_ATTEMPTS) }
             .getOrDefault(emptyList())
         if (answers.isEmpty()) return false
+        // The site counts every validation, right or wrong, and answers `too_many_requests` once a
+        // budget is spent. Hammering it is what kept a solvable captcha failing: the extension then
+        // jumped straight to the visible WebView, and the whole thing looked broken.
+        if (System.currentTimeMillis() < captchaBlockedUntil) {
+            Log.d("JapscanDebug", "Captcha rate-limited, ${(captchaBlockedUntil - System.currentTimeMillis()) / 1000}s left")
+            return false
+        }
         // The scoring is a heuristic and the site accepts several answers per token: submit the
         // best candidate, then the next best ones, instead of stopping at the first miss.
         for (answer in answers) {
@@ -542,24 +526,19 @@ abstract class Japscan :
                 client.newCall(captchaRequest).execute().use { resp ->
                     val body = resp.body.string()
                     Log.d("JapscanDebug", "Captcha response: $body")
+                    if (CAPTCHA_RATE_LIMIT_REGEX.containsMatchIn(body)) {
+                        captchaBlockedUntil = System.currentTimeMillis() + CAPTCHA_COOLDOWN.inWholeMilliseconds
+                        Log.w("JapscanReader", "captcha rate-limited, pausing ${CAPTCHA_COOLDOWN.inWholeSeconds}s")
+                    }
                     body.contains(CAPTCHA_SUCCESS_REGEX)
                 }
             }.getOrDefault(false)
             if (accepted) return true
+            // A rate limit is not a wrong answer: another candidate, or another puzzle, only spends
+            // more of the same budget.
+            if (System.currentTimeMillis() < captchaBlockedUntil) return false
         }
         return false
-    }
-
-    private suspend fun warmupWebViewSession() {
-        runCatchingCancellable {
-            runWebView<Unit>(timeout = 8.seconds) {
-                var finished = false
-                onPageFinished { finished = true }
-                // Settle window that lets Cloudflare's beacon commit cf_clearance before teardown
-                poll(200.milliseconds) { if (finished) resolve(Unit) }
-                loadUrl("$baseUrl/")
-            }
-        }
     }
 
     /**
@@ -962,21 +941,46 @@ abstract class Japscan :
                 received.sortedBy { it.name.substringAfterLast('-').substringBefore('.').toIntOrNull() ?: 0 }
             }
             val paths = ArrayList<String>(ordered.size)
-            var previous: File? = null
+            // The reader creates a page twice on some renders, and the copy is not always next to
+            // the original: a duplicate that lands later consumes an index, shifts the whole
+            // chapter and leaves a page more than the site announces. Fingerprint every file and
+            // keep the first copy of each, wherever it landed.
+            val seen = HashMap<String, File>(ordered.size)
             for (file in ordered) {
-                val prev = previous
-                if (prev != null && file.length() == prev.length() &&
-                    file.readBytes().contentEquals(prev.readBytes())
-                ) {
-                    Log.d("JapscanReader", "receiver: dropped ${file.name}, duplicate of ${prev.name}")
+                val key = fingerprint(file)
+                val first = key?.let(seen::get)
+                if (first != null) {
+                    Log.d("JapscanReader", "receiver: dropped ${file.name}, duplicate of ${first.name}")
                     file.delete()
                     continue
                 }
-                previous = file
+                if (key != null) seen[key] = file
                 paths.add(file.absolutePath)
             }
             return paths
         }
+
+        // Size plus the first and last 64 KiB: a byte-identical page matches on all three, while
+        // two real pages of a chapter differ in at least one of them. Reading the whole file would
+        // cost 250 MB on a 165-page chapter.
+        private fun fingerprint(file: File): String? = runCatching {
+            val length = file.length()
+            if (length <= 0L) return@runCatching null
+            val digest = java.security.MessageDigest.getInstance("SHA-256")
+            val buffer = ByteArray(DUPLICATE_SAMPLE)
+            file.inputStream().use { input ->
+                val read = input.read(buffer)
+                if (read > 0) digest.update(buffer, 0, read)
+            }
+            if (length > 2L * DUPLICATE_SAMPLE) {
+                java.io.RandomAccessFile(file, "r").use { random ->
+                    random.seek(length - DUPLICATE_SAMPLE)
+                    val read = random.read(buffer)
+                    if (read > 0) digest.update(buffer, 0, read)
+                }
+            }
+            length.toString() + ":" + digest.digest().joinToString("") { "%02x".format(it) }
+        }.getOrNull()
 
         override fun close() {
             running = false
@@ -987,6 +991,7 @@ abstract class Japscan :
         private companion object {
             private const val SOCKET_TIMEOUT_MS = 10_000
             private const val MAX_HEADER_LINE = 8 * 1024
+            private const val DUPLICATE_SAMPLE = 64 * 1024
         }
     }
 
@@ -1170,6 +1175,13 @@ abstract class Japscan :
         private val CHAPTER_NUM_REGEX = Regex("""(?i)chapitre\s+([\d.]+)""")
         private val NON_NUMBER_REGEX = Regex("[^0-9.]+")
         private val CAPTCHA_SUCCESS_REGEX = Regex(""""success":\s*true""")
+        private val CAPTCHA_RATE_LIMIT_REGEX = Regex("""too_many_requests|Trop de tentatives""")
+
+        /** The site refuses for a minute after a burst; its own message is the only clock we have. */
+        private val CAPTCHA_COOLDOWN = 60.seconds
+
+        /** How many cooldowns getPageList waits out before handing the captcha to the user. */
+        private const val CAPTCHA_COOLDOWN_ROUNDS = 3
         private val DATE_FORMAT = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.US)
         private val PARIS = ZoneId.of("Europe/Paris")
 
@@ -1208,9 +1220,6 @@ abstract class Japscan :
 
         /** Fresh captchas tried (by reloading the chapter) before handing over to the user. */
         private const val CAPTCHA_REFRESH_ATTEMPTS = 3
-
-        /** Time given to the user to clear a captcha that only the WebView shows. */
-        private val CAPTCHA_WEBVIEW_WAIT = 25.seconds
 
         // Under ~1280px wide the long-strip reader lazy-loads tiles on scroll, which a detached
         // WebView can't trigger; above it every tile host is created upfront.
