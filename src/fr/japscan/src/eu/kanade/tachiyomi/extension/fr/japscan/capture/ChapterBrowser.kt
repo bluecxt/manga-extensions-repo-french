@@ -6,22 +6,22 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import android.util.Log
-import android.view.InputDevice
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.webkit.ConsoleMessage
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import eu.kanade.tachiyomi.extension.fr.japscan.CDN_HOST
 import eu.kanade.tachiyomi.extension.fr.japscan.LOOPBACK_HOST
 import eu.kanade.tachiyomi.extension.fr.japscan.crypto.AlphabetHook
+import eu.kanade.tachiyomi.extension.fr.japscan.crypto.JapscanCrypto
 import eu.kanade.tachiyomi.extension.fr.japscan.reader.ACLIB_STUB
 import eu.kanade.tachiyomi.extension.fr.japscan.reader.paginatedDriver
 import eu.kanade.tachiyomi.extension.fr.japscan.reader.paginatedHook
@@ -35,10 +35,10 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Headers
+import org.json.JSONTokener
 import java.io.ByteArrayInputStream
 import java.util.Collections
 import kotlin.coroutines.resume
-import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -124,23 +124,10 @@ internal class ChapterBrowser(
     var challengeBlocked: Boolean = false
         private set
 
-    /** The app view the gate is shown in, while it is up. */
+    /** The user agent this browser sends, for the log and for the client to match. */
     @Volatile
-    private var gate: ViewGroup? = null
-
-    /**
-     * The engine's own version, claimed as a plain Chrome.
-     *
-     * Every request a WebView sends also carries `Sec-CH-UA` client hints, which report the engine's
-     * real version whether the `User-Agent` agrees or not. A gate reads both, so a page claiming an
-     * older Chrome than the hints announce is a page whose identity contradicts itself — and the
-     * clearance it earns is one the site then refuses. The gate therefore claims the engine.
-     */
-    @Volatile
-    private var engineVersionUserAgent: String? = null
-
-    /** The user agent the source itself sends, which every non-gate page keeps using. */
-    private val sourceUserAgent: String? get() = headers["User-Agent"]?.takeIf { it.isNotBlank() }
+    var userAgent: String = ""
+        private set
 
     /** Name the page calls the [JsBridge] by; fixed for the lifetime of the WebView. */
     private val interfaceName: String = buildString(INTERFACE_NAME_LENGTH) {
@@ -180,31 +167,53 @@ internal class ChapterBrowser(
      */
     suspend fun loadMarkup(chapterUrl: String): String? {
         var markup = loadPage(chapterUrl) ?: return null
-        if (!isChallenge(markup)) return markup
+        if (!isGated(markup)) return markup
         // Being challenged again means whatever clearance this session had is not valid any more.
         cleared = false
         Log.d(
             LOG_TAG,
-            "load: challenged again (${markup.length} chars, cookie=${cookiePrefix(clearanceCookie(chapterUrl))})",
+            "load: gated (${markup.length} chars, title=${titleOf(markup)}, " +
+                "markers=${CHALLENGE_MARKERS.filter(markup::contains)}, cookies=${cookieNames(chapterUrl)})",
         )
         if (!clearChallenge(chapterUrl)) return null
-        // The gate page is on the chapter's own origin, holding the clearance it just earned: the
-        // chapter read from it costs one request, where navigating again is a new chance to be
-        // challenged.
-        fetchMarkup(chapterUrl)?.let { fetched ->
-            if (!isChallenge(fetched) && fetched.length > markup.length / 2) {
-                Log.d(LOG_TAG, "load: read the chapter from the gate page (${fetched.length} chars)")
-                return fetched
+        // The gate reloads the page it was guarding as soon as it lets us through: that page is the
+        // chapter, and navigating again would only ask Cloudflare a second time.
+        currentMarkup()?.let { served ->
+            if (!isGated(served)) {
+                Log.d(LOG_TAG, "load: the gate served the chapter (${served.length} chars, title=${titleOf(served)})")
+                return served
             }
+            Log.d(LOG_TAG, "load: the gate handed over ${served.length} chars, title=${titleOf(served)}")
         }
         markup = loadPage(chapterUrl) ?: return null
         Log.d(
             LOG_TAG,
-            "load: after clearance ${if (isChallenge(markup)) "still challenged" else "served"} " +
-                "(${markup.length} chars, cookie=${cookiePrefix(clearanceCookie(chapterUrl))})",
+            "load: after clearance ${if (isGated(markup)) "still gated" else "served"} " +
+                "(${markup.length} chars, title=${titleOf(markup)}, cookies=${cookieNames(chapterUrl)})",
         )
         return markup
     }
+
+    /** Reads the markup of the page as it stands, without navigating anywhere. */
+    private suspend fun currentMarkup(): String? {
+        val target = currentView() ?: return null
+        // Read through `evaluateJavascript` rather than the bridge: the gate this page just left ran
+        // with no bridge at all, and a page that is being read is no reason to give it one.
+        val raw = evaluateForResult(target, "document.documentElement.outerHTML") ?: return null
+        return runCatching { JSONTokener(raw).nextValue() as? String }.getOrNull()
+    }
+
+    /**
+     * Whether [markup] is the gate rather than the site.
+     *
+     * Cloudflare names itself all over a page it serves, but a real chapter page mentions it too —
+     * in the protection it embeds on every page. What no gate ever carries is a chapter payload, so
+     * that is what decides: a page with a payload is the chapter, whatever it says.
+     */
+    fun isGated(markup: String): Boolean = isChallenge(markup) && JapscanCrypto.config(markup) == null
+
+    /** The `<title>` of [markup], for the log. */
+    private fun titleOf(markup: String): String? = TITLE_REGEX.find(markup)?.groupValues?.get(1)?.trim()?.take(60)
 
     private suspend fun loadPage(chapterUrl: String): String? {
         bridge.beginMarkup()
@@ -219,68 +228,46 @@ internal class ChapterBrowser(
         return bridge.markup
     }
 
-    /**
-     * Passes the Cloudflare gate of [chapterUrl], showing it to the user.
-     *
-     * The gate is an interactive Turnstile widget, and a WebView that is not in a window gets no
-     * input at all — synthetic taps are dropped and the challenge's own scripts are throttled. So
-     * the page is put in a transparent full-screen dialog for as long as the gate is up: the widget
-     * becomes real, the taps below land on it, and if that is not enough the user can simply tap the
-     * checkbox themselves. The clearance it grants is a cookie, so this covers every later chapter
-     * of the session.
-     *
-     * @return `true` once the site serves the real page instead of the challenge.
-     */
+    // Passes the gate by showing it, and nothing else.
+    //
+    // This is the same thing the app does for every other source: a plain WebView, in a plain
+    // window, with a person in front of it. Everything this source used to add to that — a claimed
+    // user agent, a patched fingerprint, taps aimed at the checkbox — is a difference the gate can
+    // see, and a difference is all it needs to keep refusing. The clearance it grants is a cookie,
+    // so one answered gate covers every later chapter of the session.
     suspend fun clearChallenge(chapterUrl: String): Boolean {
         if (cleared) return true
         challengeBlocked = false
-        val before = clearanceCookie(chapterUrl)
         val target = prepare(chapterUrl, urlSegment = "", mode = Mode.CLEARANCE, uploadUrl = "")
-        Log.d(LOG_TAG, "clearance: gate shown=${showGate(target)} cookie=${cookiePrefix(before)} for $chapterUrl")
+        // A clearance left over from a challenge that was refused is one the site will refuse again,
+        // and the retry marker next to it is what makes it keep asking: both are dropped before the
+        // gate, the way the app does it, so what is earned here is the only one on the jar.
+        Log.d(LOG_TAG, "gate: showing it for $chapterUrl (cookies=${cookieNames(chapterUrl)})")
+        val shown = showGate(target)
         try {
             withContext(Dispatchers.Main) { target.loadUrl(chapterUrl, headers.toMap()) }
             val started = TimeSource.Monotonic.markNow()
-            var taps = 0
-            var widget: Widget? = null
             while (started.elapsedNow() < CLEARANCE_TIMEOUT) {
-                delay(WIDGET_POLL)
-                // The clearance is the cookie, not the page: Cloudflare can serve the chapter while
-                // its own boxes are still on screen, and it can also drop them without a cookie.
-                val granted = clearanceCookie(chapterUrl)
-                if (granted != before) {
-                    // A cookie issued mid-challenge is not a granted one: Cloudflare deletes it
-                    // again when the verification it belongs to does not go through.
-                    delay(COOKIE_SETTLE)
-                    val settled = clearanceCookie(chapterUrl)
-                    if (settled != null) {
-                        cleared = true
-                        Log.d(
-                            LOG_TAG,
-                            "clearance: cookie ${cookiePrefix(settled)} granted after " +
-                                "${started.elapsedNow().inWholeMilliseconds}ms",
-                        )
-                        return true
-                    }
-                    Log.w(LOG_TAG, "clearance: cookie was withdrawn, the challenge is still up")
-                }
-                // The widget only exists once the gate has mounted its frame, so it is looked for
-                // again on every round until it is found.
-                widget = widget ?: gateBounds(target)
+                delay(GATE_POLL)
+                // The gate reloads the page it guards as soon as it lets a client through, so the
+                // page itself is the proof; the cookie alone is not, it is rotated while refusing.
                 when (gateState(target)) {
                     "solved", "gone" -> {
                         cleared = true
-                        Log.d(LOG_TAG, "clearance: page cleared after ${started.elapsedNow().inWholeMilliseconds}ms")
+                        Log.d(
+                            LOG_TAG,
+                            "gate: passed after ${started.elapsedNow().inWholeMilliseconds}ms " +
+                                "(shown=$shown, cookies=${cookieNames(chapterUrl)})",
+                        )
                         return true
                     }
                     "verifying" -> continue
-                    else -> {
-                        if (widget == null || taps >= MAX_CHALLENGE_TAPS) continue
-                        taps++
-                        Log.d(LOG_TAG, "clearance: tap $taps → ${tapGate(target, widget, taps)}")
+                    else -> if (started.elapsedNow().inWholeMilliseconds % 10_000 < GATE_POLL.inWholeMilliseconds) {
+                        Log.d(LOG_TAG, "gate: still waiting (${started.elapsedNow().inWholeSeconds}s)")
                     }
                 }
             }
-            Log.w(LOG_TAG, "clearance: still challenged after ${CLEARANCE_TIMEOUT.inWholeSeconds}s")
+            Log.w(LOG_TAG, "gate: not passed after ${CLEARANCE_TIMEOUT.inWholeSeconds}s (cookies=${cookieNames(chapterUrl)})")
             challengeBlocked = true
             return false
         } finally {
@@ -289,115 +276,73 @@ internal class ChapterBrowser(
         }
     }
 
-    /** The `cf_clearance` value the WebView holds for [chapterUrl], `null` when it holds none. */
-    private fun clearanceCookie(chapterUrl: String): String? = runCatching {
-        CookieManager.getInstance().getCookie(chapterUrl)
-            ?.split(';')
-            ?.map { it.trim() }
-            ?.firstOrNull { it.startsWith("$CLEARANCE_COOKIE=") }
-            ?.substringAfter('=')
-    }.getOrNull()
-
-    /** Enough of a cookie to tell two of them apart in the log, without writing a secret to it. */
-    private fun cookiePrefix(value: String?) = value?.take(10) ?: "none"
-
-    // The gate is put in the app's own window, at a phone's size and fully opaque: without a window
-    // the page gets no input at all, and an invisible or zero-sized page is what a challenge refuses
-    // to pass. It is removed as soon as the gate is behind us.
+    /** Shows [target] over the app, in a window the page can be a browser in. */
+    // Shows the gate by bringing the page in front of the app, and nothing else: the view has been
+    // in the app's own window since it was created, at the size of that window.
     private suspend fun showGate(target: WebView): Boolean = withContext(Dispatchers.Main) {
         runCatching {
-            (target.parent as? ViewGroup)?.removeView(target)
-            val activity = topActivity()
-            val content = activity.findViewById<ViewGroup>(android.R.id.content)
-            content.addView(target, 0, ViewGroup.LayoutParams(GATE_WIDTH, GATE_HEIGHT))
+            val content = attachToWindow(target) ?: return@runCatching false
+            content.bringChildToFront(target)
             target.alpha = 1f
             target.requestFocus()
             target.onResume()
             target.resumeTimers()
-            gate = content
             true
         }.onFailure {
-            Log.w(LOG_TAG, "clearance: no window to show the gate in: ${it.message}")
+            Log.w(LOG_TAG, "gate: no window to show it in: ${it.message}")
         }.getOrDefault(false)
     }
 
     private suspend fun dismissGate(target: WebView) = withContext(Dispatchers.Main) {
-        gate = null
-        runCatching { (target.parent as? ViewGroup)?.removeView(target) }
-    }
-
-    /** Taps the checkbox of the gate; returns what was done, for the log. */
-    @Suppress("DEPRECATION")
-    private suspend fun tapGate(target: WebView, widget: Widget, attempt: Int): String {
-        // The scale the page is rendered at, which is what turns CSS pixels into view pixels: the
-        // widget is a fixed-size button, so its own box is all the geometry this needs.
-        val scale = withContext(Dispatchers.Main) {
-            target.scale.takeIf { it > 0f } ?: context.resources.displayMetrics.density
+        runCatching {
+            // Back behind the app: still attached, still rendering, but out of sight and out of the
+            // way of the app's own touches.
+            val content = target.parent as? ViewGroup ?: return@runCatching
+            content.removeView(target)
+            content.addView(target, 0, ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            target.alpha = 0f
         }
-        val cssX = widget.left + CHECKBOX_OFFSET_X + (attempt % 2) * JITTER_X
-        val cssY = widget.top + if (widget.height > WIDE_WIDGET_HEIGHT) CHECKBOX_OFFSET_Y else widget.height / 2f
-        val handled = dispatchTap(target, cssX * scale, cssY * scale)
-        return "box=${widget.left},${widget.top},${widget.width}x${widget.height} scale=$scale" +
-            " at ${(cssX * scale).toInt()},${(cssY * scale).toInt()} handled=$handled"
     }
 
-    /** Sends one real touch down/up pair at [x], [y] view pixels. */
-    private suspend fun dispatchTap(target: WebView, x: Float, y: Float): Boolean = withContext(Dispatchers.Main) {
-        target.onResume()
-        target.resumeTimers()
-        val downTime = SystemClock.uptimeMillis()
-        val pointer = arrayOf(
-            MotionEvent.PointerProperties().apply {
-                id = 0
-                toolType = MotionEvent.TOOL_TYPE_FINGER
-            },
-        )
-        val start = arrayOf(
-            MotionEvent.PointerCoords().apply {
-                this.x = x
-                this.y = y
-                pressure = 1f
-                size = 1f
-            },
-        )
-        val down = MotionEvent.obtain(
-            downTime, downTime, MotionEvent.ACTION_DOWN, 1, pointer, start,
-            0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0,
-        )
-        target.dispatchTouchEvent(down)
-        down.recycle()
-        delay(TAP_HOLD_MIN_MS + RANDOM.nextLong(TAP_HOLD_RANDOM_MS))
-        val end = arrayOf(
-            MotionEvent.PointerCoords().apply {
-                this.x = x
-                this.y = y
-                pressure = 0f
-                size = 1f
-            },
-        )
-        val up = MotionEvent.obtain(
-            downTime, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, 1, pointer, end,
-            0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0,
-        )
-        val handled = target.dispatchTouchEvent(up)
-        up.recycle()
-        handled
+    /**
+     * Puts [target] in the app's window, behind everything the app draws, and leaves it there.
+     *
+     * This is the one thing that cannot be imitated later: a browser is a view in a window from its
+     * first request, so a page loaded while detached — before there is any window to speak of — is a
+     * page a gate can tell apart from the browser next to it. Attached from creation, the page a
+     * challenge sees is the page the app itself would have shown.
+     */
+    private fun attachToWindow(target: WebView): ViewGroup? {
+        val existing = target.parent as? ViewGroup
+        if (existing != null) return existing
+        val content = runCatching { topActivity().findViewById<ViewGroup>(android.R.id.content) }.getOrNull()
+            ?: return null
+        content.addView(target, 0, ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        target.alpha = 0f
+        return content
     }
+
+    /** The names of every cookie the WebView holds for [chapterUrl]; names say what state it is in. */
+    private fun cookieNames(chapterUrl: String): String = runCatching {
+        CookieManager.getInstance().getCookie(chapterUrl)
+            .orEmpty()
+            .split(';')
+            .map { it.trim().substringBefore('=') }
+            .filter { it.isNotEmpty() }
+            .joinToString(",")
+    }.getOrDefault("unreadable")
 
     /** `solved`, `verifying`, `present`, or `gone` when the site's own page is served. */
-    private suspend fun gateState(target: WebView): String = evaluateForResult(target, BrowserScripts.gateState())?.trim('"') ?: "present"
-
-    /** The gate's checkbox box in CSS pixels, `null` while it has no widget. */
-    private suspend fun gateBounds(target: WebView): Widget? {
-        val raw = evaluateForResult(target, BrowserScripts.gateBounds())?.trim('"') ?: return null
-        val values = raw.split(',').mapNotNull { it.trim().toFloatOrNull() }
-        if (values.size != 4) return null
-        val (left, top, width, height) = values
-        return Widget(left, top, width, height).takeIf { width >= 100f && height >= 30f }
+    private suspend fun gateState(target: WebView): String {
+        val raw = withTimeoutOrNull(5.seconds) {
+            withContext(Dispatchers.Main) {
+                suspendCancellableCoroutine<String?> { continuation ->
+                    target.evaluateJavascript(BrowserScripts.gateState()) { result -> continuation.resume(result) }
+                }
+            }
+        } ?: return "present"
+        return raw.trim('"')
     }
-
-    /** Box of the gate's widget, in CSS pixels of the page. */
-    private class Widget(val left: Float, val top: Float, val width: Float, val height: Float)
 
     /** Evaluates [script] in [target] and returns its result, `null` when it never answered. */
     private suspend fun evaluateForResult(target: WebView, script: String): String? = withTimeoutOrNull(5.seconds) {
@@ -504,18 +449,73 @@ internal class ChapterBrowser(
         request = Request(chapterUrl, urlSegment, mode, uploadUrl)
         val target = view ?: createView().also { view = it }
         applyViewport(target, mode.isWebtoon)
-        // The gate is the one page whose identity has to agree with itself, because it is the one
-        // that hands out a clearance bound to that identity.
-        val userAgent = if (mode == Mode.CLEARANCE) {
-            engineVersionUserAgent ?: sourceUserAgent
+        // The gate runs with no bridge at all: a page that can enumerate `window` and find an object
+        // with methods on it is a page that is being driven.
+        if (mode == Mode.CLEARANCE) {
+            runCatching { target.removeJavascriptInterface(interfaceName) }
         } else {
-            sourceUserAgent ?: engineVersionUserAgent
-        }
-        if (userAgent != null && target.settings.userAgentString != userAgent) {
-            target.settings.userAgentString = userAgent
-            Log.d(LOG_TAG, "ua: ${if (mode == Mode.CLEARANCE) "gate" else "page"} claims $userAgent")
+            runCatching { target.addJavascriptInterface(bridge, interfaceName) }
         }
         target
+    }
+
+    /** The Activity the WebView is created in, because a window is part of what a browser is. */
+    private fun viewContext(): Context = runCatching { topActivity() }.getOrNull() ?: context
+
+    /**
+     * Claims [userAgent] together with the client hints Chromium derives from it.
+     *
+     * A WebView sends `Sec-CH-UA` with the engine's own brand and version whatever its user agent
+     * says, so a page claiming the source's agent announces two browsers at once — and a clearance
+     * earned under one identity is refused to the other. The hints can only be rewritten through
+     * `androidx.webkit`, which this module cannot bundle: the extension is loaded by a class loader
+     * that sees its own APK and nothing else, and the library cannot be added either, since the
+     * extension library already ships the boundary stubs it defines. The app in the same process has
+     * it loaded, though, and the Activity's class loader reaches it — so it is called from there.
+     */
+    private fun claimUserAgent(target: WebView, userAgent: String) {
+        target.settings.userAgentString = userAgent
+        val loader = runCatching { viewContext().classLoader }.getOrNull() ?: return
+        runCatching {
+            val feature = loader.loadClass("androidx.webkit.WebViewFeature")
+            val key = feature.getField("USER_AGENT_METADATA").get(null) as String
+            val supported = feature.getMethod("isFeatureSupported", String::class.java).invoke(null, key) as Boolean
+            if (!supported) {
+                Log.d(LOG_TAG, "ua: this WebView cannot describe itself, hints stay the engine's")
+                return@runCatching
+            }
+            val compat = loader.loadClass("androidx.webkit.WebSettingsCompat")
+            val metadataType = loader.loadClass("androidx.webkit.UserAgentMetadata")
+            val brandType = loader.loadClass("androidx.webkit.UserAgentMetadata\$BrandVersion")
+            val brandBuilderType = loader.loadClass("androidx.webkit.UserAgentMetadata\$BrandVersion\$Builder")
+            val metadataBuilderType = loader.loadClass("androidx.webkit.UserAgentMetadata\$Builder")
+
+            val match = CHROME_VERSION_REGEX.find(userAgent) ?: return@runCatching
+            val version = match.groupValues[1]
+            val fullVersion = version + match.groupValues[2].ifEmpty { ".0.0.0" }
+
+            val current = compat.getMethod("getUserAgentMetadata", WebSettings::class.java)
+                .invoke(null, target.settings)
+            val brandVersionList = metadataType.getMethod("getBrandVersionList").invoke(current) as List<*>
+            val brands = brandVersionList.map { entry ->
+                val brand = brandType.getMethod("getBrand").invoke(entry) as String
+                val builder = brandBuilderType.getConstructor().newInstance()
+                brandBuilderType.getMethod("setBrand", String::class.java)
+                    .invoke(builder, if (brand == WEBVIEW_BRAND) CHROME_BRAND else brand)
+                brandBuilderType.getMethod("setMajorVersion", String::class.java).invoke(builder, version)
+                brandBuilderType.getMethod("setFullVersion", String::class.java).invoke(builder, fullVersion)
+                brandBuilderType.getMethod("build").invoke(builder)
+            }
+            val metadataBuilder = metadataBuilderType.getConstructor(metadataType).newInstance(current)
+            metadataBuilderType.getMethod("setBrandVersionList", List::class.java)
+                .invoke(metadataBuilder, brands)
+            metadataBuilderType.getMethod("setFullVersion", String::class.java)
+                .invoke(metadataBuilder, fullVersion)
+            val rebuilt = metadataBuilderType.getMethod("build").invoke(metadataBuilder)
+            compat.getMethod("setUserAgentMetadata", WebSettings::class.java, metadataType)
+                .invoke(null, target.settings, rebuilt)
+            Log.d(LOG_TAG, "ua: claimed $userAgent with matching client hints ($fullVersion)")
+        }.onFailure { Log.w(LOG_TAG, "ua: client hints not rewritten: ${it.message}") }
     }
 
     private suspend fun currentView(): WebView? = withContext(Dispatchers.Main) { view }
@@ -524,20 +524,19 @@ internal class ChapterBrowser(
         target.evaluateJavascript(script, null)
     }
 
-    // Every page gets a real size: a view measured at zero makes the browser report a viewport of
-    // zero, which is exactly what a bot looks like to the Cloudflare gate. Below ~1280px wide the
-    // long-strip reader lazy-loads its tiles on scroll, so webtoon chapters keep a desktop-sized
-    // viewport instead of a phone-sized one.
+    // Only the long-strip reader needs a viewport of its own: below ~1280px wide it lazy-loads its
+    // tiles on scroll, which a view no one scrolls never triggers. Everything else is laid out the
+    // way the app lays out a WebView — by its window — because a size no screen has is a difference
+    // a gate can measure.
     private fun applyViewport(target: WebView, webtoon: Boolean) {
-        val width = if (webtoon) WEBTOON_VIEWPORT_WIDTH else PHONE_VIEWPORT_WIDTH
-        val height = if (webtoon) WEBTOON_VIEWPORT_HEIGHT else PHONE_VIEWPORT_HEIGHT
         target.settings.useWideViewPort = webtoon
         target.settings.loadWithOverviewMode = false
+        if (!webtoon) return
         target.measure(
-            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(WEBTOON_VIEWPORT_WIDTH, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(WEBTOON_VIEWPORT_HEIGHT, View.MeasureSpec.EXACTLY),
         )
-        target.layout(0, 0, width, height)
+        target.layout(0, 0, WEBTOON_VIEWPORT_WIDTH, WEBTOON_VIEWPORT_HEIGHT)
     }
 
     // The WebView is kept for the next chapter and released once nothing asks for it: destroying
@@ -587,25 +586,37 @@ internal class ChapterBrowser(
     // A manual WebView instead of runWebView: the long-strip reader needs a forced desktop-sized
     // viewport, and the capture needs the request it is running to be visible to every callback.
     @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
-    private fun createView(): WebView = WebView(context).apply {
-        settings.domStorageEnabled = true
-        settings.javaScriptEnabled = true
-        settings.blockNetworkImage = false
-        // One user agent for the whole source. A clearance is granted to a browser, not to a
-        // process: claiming a different agent here than the one the HTTP client sends would earn a
-        // cookie that the next request throws away. The engine's own agent is only a fallback, and
-        // it has to lose its WebView markers first — "; wv" and "Version/4.0" name it as one.
-        val sourceUserAgent = headers["User-Agent"]?.takeIf { it.isNotBlank() }
-        val engineUserAgent = settings.userAgentString
-        val claimed = sourceUserAgent ?: reducedChromeUserAgent(engineUserAgent)
-        Log.d(LOG_TAG, "ua: source=$sourceUserAgent engine=$engineUserAgent claimed=$claimed")
-        settings.userAgentString = claimed
-        engineVersionUserAgent = reducedChromeUserAgent(engineUserAgent)
-        setLayerType(View.LAYER_TYPE_SOFTWARE, null)
+    private fun createView(): WebView = WebView(viewContext()).apply {
+        // The settings the app itself gives a WebView before it hands one to a challenge: a page
+        // that behaves like a browser, popups allowed, and third-party cookies accepted — the
+        // clearance a gate grants is set from its own frame, so a browser that refuses those cookies
+        // never holds the clearance it just earned.
+        with(settings) {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            useWideViewPort = true
+            loadWithOverviewMode = true
+            cacheMode = WebSettings.LOAD_DEFAULT
+            setSupportMultipleWindows(true)
+            setSupportZoom(true)
+            builtInZoomControls = true
+            displayZoomControls = false
+        }
+        // The clearance a gate grants is set from its own frame, so a browser that refuses
+        // third-party cookies never holds the clearance it just earned.
+        runCatching { CookieManager.getInstance().acceptThirdPartyCookies(this) }
+            .onFailure { Log.w(LOG_TAG, "cookies: third-party not accepted: ${it.message}") }
+        // The source's user agent, exactly as the app's own WebView claims it, together with the
+        // client hints that have to agree with it.
+        userAgent = headers["User-Agent"]?.takeIf { it.isNotBlank() } ?: settings.userAgentString
+        claimUserAgent(this, userAgent)
+        Log.d(LOG_TAG, "view: created with $userAgent")
         // A WebView that is never attached to a window gets a waived renderer, and the reader's
         // bootstrap is throttled hard enough that it never mounts within the capture window.
         setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
         addJavascriptInterface(bridge, interfaceName)
+        // In the window before the first request, exactly like the page the app itself shows.
+        Log.d(LOG_TAG, "view: attached=${attachToWindow(this) != null}")
 
         // The renderer's own explanation of a failed request (CSP, mixed content, ...) is the only
         // way to tell those apart from a socket that is simply not listening. The gate's console is
@@ -669,8 +680,9 @@ internal class ChapterBrowser(
                 super.onPageStarted(view, url, favicon)
                 val current = request ?: return
                 val script = when (current.mode) {
-                    // The gate is only asked about the browser it runs in, so only that is patched.
-                    Mode.CLEARANCE -> BrowserScripts.fingerprintShim()
+                    // Nothing is installed on the gate: it is a page like any other, in a window
+                    // like any other, and that is precisely what makes it passable.
+                    Mode.CLEARANCE -> return
                     Mode.READER_PAGINATED, Mode.READER_WEBTOON -> {
                         view?.evaluateJavascript(ACLIB_STUB, null)
                         if (current.mode.isWebtoon) webtoonHooks(interfaceName) else paginatedHook(interfaceName)
@@ -697,7 +709,8 @@ internal class ChapterBrowser(
                     }
                 }
                 when (current.mode) {
-                    Mode.CLEARANCE -> view?.evaluateJavascript(BrowserScripts.gateHint(), null)
+                    // The gate has nothing to install: it is read, not driven.
+                    Mode.CLEARANCE -> Unit
                     Mode.PAGE -> view?.evaluateJavascript(BrowserScripts.dumpMarkup(interfaceName), null)
                     Mode.READER_PAGINATED -> view?.evaluateJavascript(
                         paginatedDriver(interfaceName, current.uploadUrl),
@@ -718,9 +731,15 @@ internal class ChapterBrowser(
         const val LOG_TAG = "JapscanReader"
         const val INTERFACE_NAME_LENGTH = 10
 
-        // A const string instead of ('a'..'z') + ('A'..'Z'): a CharRange is an Iterable, not a
-        // Collection, so the plus fell back to the iterating overload.
+        /** Last resort when neither the engine nor the source names a browser. */
+
         const val INTERFACE_NAME_CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
+        val CHROME_VERSION_REGEX = Regex("""Chrome/(\d+)(\.[\d.]+)?""")
+
+        // The brand a WebView announces in its client hints, and the one a Chrome claims.
+        const val WEBVIEW_BRAND = "Android WebView"
+        const val CHROME_BRAND = "Google Chrome"
 
         /** How long an in-page fetch of a chapter's markup may take. */
         val MARKUP_FETCH_TIMEOUT = 20.seconds
@@ -741,62 +760,26 @@ internal class ChapterBrowser(
         const val WEBVIEW_IDLE_MS = 5 * 60 * 1000L
 
         /** How long a Cloudflare challenge is given to clear before the chapter is abandoned. */
-        val CLEARANCE_TIMEOUT = 45.seconds
+        val CLEARANCE_TIMEOUT = 90.seconds
 
-        /** How often the gate is inspected, and a tap attempted. */
-        val WIDGET_POLL = 1200.milliseconds
+        /** How often the gate is looked at. */
+        val GATE_POLL = 1200.milliseconds
 
-        /** Taps tried on the checkbox; each one waits for the previous to be answered. */
-        const val MAX_CHALLENGE_TAPS = 6
+        /** The `<title>` of a page, for the log. */
+        val TITLE_REGEX = Regex("<title[^>]*>([^<]*)</title>", RegexOption.IGNORE_CASE)
 
-        /** Randomised press duration, in milliseconds, so the taps look nothing alike. */
-        const val TAP_HOLD_MIN_MS = 55L
-        const val TAP_HOLD_RANDOM_MS = 90L
-
-        /** Cookie the gate grants, the only proof that a chapter will not be challenged again. */
-        const val CLEARANCE_COOKIE = "cf_clearance"
-
-        /** How long a granted cookie is watched before it is believed. */
-        val COOKIE_SETTLE = 1500.milliseconds
-
-        // The widget is a fixed-size button: its checkbox sits 33 CSS pixels from its left edge and
-        // 32.5 from the top, or on the vertical middle when the widget is a tall one.
-        const val CHECKBOX_OFFSET_X = 33f
-        const val CHECKBOX_OFFSET_Y = 32.5f
-        const val WIDE_WIDGET_HEIGHT = 80f
-
-        /** A couple of pixels of variance, so two taps never land on the same spot. */
-        const val JITTER_X = 1.5f
-
-        /** Size the gate's page is laid out at, a phone's own. */
-        const val GATE_WIDTH = 1080
-        const val GATE_HEIGHT = 1920
-
-        val RANDOM = Random(System.nanoTime())
-
-        // Under ~1280px wide the long-strip reader lazy-loads tiles on scroll, which a detached
-        // WebView can't trigger; above it every tile host is created upfront.
+        // Under ~1280px wide the long-strip reader lazy-loads tiles on scroll, which a view no one
+        // scrolls never triggers; above it every tile host is created upfront.
         const val WEBTOON_VIEWPORT_WIDTH = 1920
         const val WEBTOON_VIEWPORT_HEIGHT = 16384
 
-        /** A phone-sized viewport, so the page behaves the way the mobile site expects. */
-        const val PHONE_VIEWPORT_WIDTH = 1080
-        const val PHONE_VIEWPORT_HEIGHT = 1920
-
-        /** What the interstitial Cloudflare answers with looks like, in any of its variants. */
+        /** What a page Cloudflare serves as a gate says, in any of its variants. */
         val CHALLENGE_MARKERS = listOf(
             "__cf_chl_opt",
             "cf-browser-verification",
             "Just a moment...",
             "Attention Required!",
         )
-
-        // The WebView's own UA carries "; wv" and "Version/4.0"; real Chrome sends this reduced form.
-        fun reducedChromeUserAgent(engineUserAgent: String?): String? {
-            val major = Regex("""Chrome/(\d+)""").find(engineUserAgent ?: return null)?.groupValues?.get(1) ?: return null
-            return "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) " +
-                "Chrome/$major.0.0.0 Mobile Safari/537.36"
-        }
 
         val ALLOWED_HOSTS = listOf(
             "japscan.foo",

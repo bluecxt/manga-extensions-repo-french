@@ -10,10 +10,14 @@ import eu.kanade.tachiyomi.extension.fr.japscan.CDN_URL
 import eu.kanade.tachiyomi.extension.fr.japscan.captcha.CaptchaSolver
 import eu.kanade.tachiyomi.extension.fr.japscan.crypto.AlphabetStore
 import eu.kanade.tachiyomi.extension.fr.japscan.crypto.JapscanCrypto
+import eu.kanade.tachiyomi.extension.fr.japscan.runCatchingCancellable
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import okhttp3.Headers
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
+import okhttp3.Request
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -30,7 +34,7 @@ import kotlin.time.Duration.Companion.seconds
  */
 internal class ChapterCapture(
     private val client: OkHttpClient,
-    headers: Headers,
+    private val headers: Headers,
     private val baseUrl: String,
     private val preferences: SharedPreferences,
     private val context: Context,
@@ -105,11 +109,42 @@ internal class ChapterCapture(
             markup = browser.fetchMarkup(chapterUrl) ?: markup
         }
         if (JapscanCrypto.config(markup) == null) {
+            // Whether the clearance the browser earned is real is a question the browser cannot
+            // answer: the client shares its cookies, so its own request is the proof — and when it
+            // works it is also the fastest way to the chapter.
+            httpMarkup(chapterUrl)?.let { served ->
+                Log.d(
+                    LOG_TAG,
+                    "http: client got ${served.length} chars, payload=${JapscanCrypto.config(served) != null}",
+                )
+                if (JapscanCrypto.config(served) != null) markup = served
+            }
+        }
+        if (JapscanCrypto.config(markup) == null) {
             if (!captcha.solve(markup, chapterUrl)) return null
             markup = browser.loadMarkup(chapterUrl) ?: return null
         }
         val paths = decrypted(markup) ?: return null
         return fetched(paths)?.also { logCapture(it.size, started) }
+    }
+
+    /**
+     * Reads [chapterUrl] with the source's own client, whose cookies are the WebView's.
+     *
+     * It is both the check of a clearance and a way to skip the browser: the cookie the gate granted
+     * is shared with this client, so a chapter it can read costs one request and no render at all.
+     */
+    private suspend fun httpMarkup(chapterUrl: String): String? = withContext(Dispatchers.IO) {
+        runCatchingCancellable {
+            val request = Request.Builder()
+                .url(chapterUrl)
+                .headers(headers)
+                .build()
+            client.newCall(request).execute().use { response ->
+                Log.d(LOG_TAG, "http: GET ${response.code} ${response.body.contentLength()}B $chapterUrl")
+                if (response.isSuccessful) response.body.string() else null
+            }
+        }.onFailure { Log.w(LOG_TAG, "http: GET $chapterUrl failed: ${it.message}") }.getOrNull()
     }
 
     /** The pages of [markup], decrypted with the alphabet already stored for its build. */

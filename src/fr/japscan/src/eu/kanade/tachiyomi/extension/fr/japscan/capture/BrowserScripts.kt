@@ -4,15 +4,12 @@ package eu.kanade.tachiyomi.extension.fr.japscan.capture
  * Scripts the capture runs inside the page it holds.
  *
  * They are plain IIFEs evaluated with [android.webkit.WebView.evaluateJavascript] and report back
- * through [JsBridge]: nothing here parses HTML or knows about the site, so the page stays the only
+ * through [JsBridge]. Nothing here parses HTML or knows about the site: the page stays the only
  * thing that talks to Japscan.
  */
 internal object BrowserScripts {
     /** Images downloaded at once: enough to saturate a mobile link without flooding the CDN. */
     private const val IMAGE_WORKERS = 6
-
-    /** How long the alphabet is polled for before the page is given up on. */
-    private const val ALPHABET_POLL_MS = 15_000
 
     /**
      * Posts the markup of the loaded page, then its alphabet as soon as the bundle computes it.
@@ -36,7 +33,7 @@ internal object BrowserScripts {
                 return;
               }
               waited += 100;
-              if (waited >= $ALPHABET_POLL_MS) clearInterval(timer);
+              if (waited >= 15000) clearInterval(timer);
             }, 100);
           } catch (error) {
             try { window['$interfaceName'].markupFailed(String(error)); } catch (ignored) {}
@@ -116,36 +113,6 @@ internal object BrowserScripts {
     }
 
     /**
-     * Makes the page's own answer to "is this a real browser" be yes.
-     *
-     * Turnstile reads the browser it runs in, and an Android WebView answers like an automation
-     * surface: no `window.chrome`, `navigator.webdriver` present, plugins empty, and a document that
-     * reports itself hidden because the view is not the app's focus. None of that is a property of
-     * the *page*, so it is restored before the challenge's own scripts run. It is the same approach
-     * the app's other sources take to a Cloudflare gate.
-     */
-    fun fingerprintShim(): String = """
-        (function () {
-          try {
-            if ('webdriver' in navigator && navigator.webdriver) {
-              Object.defineProperty(navigator, 'webdriver', { get: function () { return false; } });
-            }
-            Object.defineProperty(navigator, 'languages', { get: function () { return ['fr-FR', 'fr', 'en-US', 'en']; } });
-            Object.defineProperty(navigator, 'plugins', { get: function () {
-              return [{ description: 'Portable Document Format', filename: 'internal-pdf-viewer', name: 'Chromium PDF Viewer' }];
-            } });
-            if (!window.chrome) {
-              window.chrome = { runtime: {}, loadTimes: function () {}, csi: function () {} };
-            }
-            Object.defineProperty(document, 'hidden', { get: function () { return false; } });
-            Object.defineProperty(document, 'visibilityState', { get: function () { return 'visible'; } });
-            Object.defineProperty(document, 'hasFocus', { get: function () { return function () { return true; }; } });
-            window.hasFocus = function () { return true; };
-          } catch (error) {}
-        })();
-    """.trimIndent()
-
-    /**
      * Reads where the gate stands.
      *
      * The gate reports its progress in its own DOM, not in its title, so the states are read from
@@ -194,84 +161,6 @@ internal object BrowserScripts {
           } catch (error) {
             return 'present';
           }
-        })();
-    """.trimIndent()
-
-    /**
-     * Locates the checkbox of the gate.
-     *
-     * Cloudflare mounts its widget in a frame, sometimes behind a closed shadow root and sometimes
-     * behind one that can be walked. When neither is reachable, the widget is still declared by the
-     * hidden input it fills, so its enclosing box is used instead — the widget is a fixed-size
-     * button, so that box is enough to aim at and does not depend on the screen.
-     *
-     * @return `left,top,width,height` in CSS pixels, or `'0'` when the gate shows no widget yet.
-     */
-    fun gateBounds(): String = """
-        (function () {
-          var found = null;
-          function box(el) {
-            var r = el.getBoundingClientRect();
-            if (r.width >= 100 && r.height >= 30) {
-              found = { left: r.left, top: r.top, width: r.width, height: r.height };
-            }
-          }
-          function walk(root, depth) {
-            if (!root || depth > 5 || found) return;
-            var frames = root.querySelectorAll('iframe');
-            for (var i = 0; i < frames.length && !found; i++) {
-              var src = String(frames[i].src || '');
-              if (src.indexOf('challenges.cloudflare.com') !== -1 ||
-                  src.indexOf('cdn-cgi/challenge-platform') !== -1) box(frames[i]);
-            }
-            var all = root.querySelectorAll('*');
-            for (var j = 0; j < all.length && !found; j++) {
-              if (all[j].shadowRoot) walk(all[j].shadowRoot, depth + 1);
-            }
-          }
-          try {
-            walk(document, 0);
-            if (!found) {
-              var input = document.querySelector('input[name="cf-turnstile-response"]') ||
-                          document.querySelector('input[id*="cf-chl-widget"]');
-              if (input) {
-                var current = input;
-                while (current && current !== document.body && !found) {
-                  box(current);
-                  current = current.parentElement;
-                }
-                if (!found && input.parentElement) box(input.parentElement);
-              }
-            }
-            if (!found) {
-              var wrapper = document.querySelector('#turnstile-wrapper, #challenge-stage, [data-sitekey]');
-              if (wrapper) box(wrapper);
-            }
-            if (!found) return '0';
-            return [found.left, found.top, found.width, found.height].join(',');
-          } catch (error) {
-            return '0';
-          }
-        })();
-    """.trimIndent()
-
-    /**
-     * Tells the user what the gate is waiting for, in their language, over Cloudflare's own page.
-     *
-     * The gate is a blank page with a checkbox, and nothing says a person has to click it.
-     */
-    fun gateHint(): String = """
-        (function () {
-          try {
-            if (document.getElementById('japscan-gate-hint')) return;
-            var hint = document.createElement('div');
-            hint.id = 'japscan-gate-hint';
-            hint.textContent = 'Japscan : coche la case pour débloquer le chapitre';
-            hint.style.cssText = 'position:fixed;left:0;right:0;top:0;padding:16px;' +
-              'background:#111;color:#fff;text-align:center;z-index:2147483647;' +
-              'font:16px/1.4 sans-serif';
-            document.documentElement.appendChild(hint);
-          } catch (error) {}
         })();
     """.trimIndent()
 
