@@ -1,4 +1,4 @@
-package eu.kanade.tachiyomi.extension.fr.japscan.captcha
+package eu.kanade.tachiyomi.extension.fr.japscan
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory

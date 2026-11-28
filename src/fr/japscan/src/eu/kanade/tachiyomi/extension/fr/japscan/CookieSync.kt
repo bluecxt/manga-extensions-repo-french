@@ -1,4 +1,4 @@
-package eu.kanade.tachiyomi.extension.fr.japscan.net
+package eu.kanade.tachiyomi.extension.fr.japscan
 
 import android.util.Log
 import android.webkit.CookieManager
