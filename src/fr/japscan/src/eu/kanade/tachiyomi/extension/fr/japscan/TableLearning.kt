@@ -11,7 +11,7 @@ import kotlin.time.Duration.Companion.seconds
  * The alphabet is not a literal of the bundle: Japscan ships 34 decoy alphabets of 62 characters
  * and assembles the real one at runtime, so extracting it statically cannot work. It is however a
  * constant of the build — measured invariant to the page config, the payload and the user agent —
- * so it only has to be recovered once per `reader.js` hash.
+ * so it only has to be recovered once per build, and every chapter after that decrypts over HTTP.
  *
  * The recovery loads the chapter in a WebView whose only difference from the reader's own is a
  * `String.prototype.replace` hook, installed before any page script runs. The site's bundle then
@@ -71,13 +71,16 @@ internal object TableLearning {
           var original = String.prototype.replace;
           var hooked = function (pattern, replacement) {
             try {
-              if (pattern && pattern.source && pattern.source.indexOf('A-Z0-9') !== -1 &&
-                  typeof replacement === 'function') {
+              // Nothing is known about the pattern any more: a build may substitute through any
+              // regular expression. What identifies the substitution is its answer, not the call
+              // that made it — sixty-two characters in, sixty-two different ones out.
+              if (pattern && typeof replacement === 'function' &&
+                  window.__japscanAlphabet.length !== 62) {
                 var map = {};
                 for (var i = 0; i < STD.length; i++) {
                   var clear = STD[i];
                   var cipher = replacement(clear);
-                  if (typeof cipher === 'string' && cipher.length === 1) map[cipher] = clear;
+                  if (typeof cipher === 'string' && cipher.length === 1 && !(cipher in map)) map[cipher] = clear;
                 }
                 if (Object.keys(map).length === 62) {
                   var alphabet = '';

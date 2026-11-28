@@ -5,7 +5,13 @@ import android.graphics.BitmapFactory
 import android.util.Base64
 import kotlin.math.abs
 
-fun decodeBase64ToImage(b64: String): Bitmap {
+/**
+ * Decodes a base64 strip, or `null` when it is not an image.
+ *
+ * The caller orders four of them by what their edges show; a strip that will not decode makes that
+ * impossible, and saying so is what lets the solver try another answer instead of crashing.
+ */
+fun decodeBase64ToImage(b64: String): Bitmap? {
     // One scan for the header separator instead of contains() + substringAfter().
     val comma = b64.indexOf(',')
     val cleanB64 = if (comma >= 0) b64.substring(comma + 1) else b64
@@ -197,14 +203,12 @@ fun rankVerticalOrders(cost: Array<LongArray>, heights: List<Int>, limit: Int = 
         .ifEmpty { listOf(allPerms.first()) }
 }
 
-fun findBestVerticalOrder(cost: Array<LongArray>, heights: List<Int>): List<Int> = rankVerticalOrders(cost, heights, 1).first()
-
-fun orderUuidsByImageVerticality(items: List<Pair<String, String>>): List<String> = orderUuidsByImageVerticalityRanked(items, 1).first()
-
 /** The [limit] most plausible orders, best first. Decodes and scores the slices only once. */
 fun orderUuidsByImageVerticalityRanked(items: List<Pair<String, String>>, limit: Int): List<List<String>> {
     require(items.size == 4) { "Exactly 4 Base64 segments are required." }
-    val bitmaps = items.map { (_, src) -> decodeBase64ToImage(src) }
+    // A strip that does not decode makes the ordering impossible: saying so lets the captcha solver
+    // try another answer instead of ordering four images that are not four images.
+    val bitmaps = items.map { (_, src) -> decodeBase64ToImage(src) ?: return emptyList() }
     try {
         val heights = bitmaps.map { it.height }
         val cost = computeCostMatrix(bitmaps)

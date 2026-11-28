@@ -41,5 +41,6 @@ internal object CookieSync {
         return response
     }
 
-    private const val DEBUG = true
+    /** Cookie names are session material: they are logged only while this is being diagnosed. */
+    private const val DEBUG = false
 }

@@ -36,11 +36,31 @@ internal data class ReaderPage(
  * see [TableLearning].
  */
 internal object JapscanCrypto {
+    /**
+     * Whether [html] is Cloudflare's gate rather than the site's page.
+     *
+     * The gate is recognised by its title, which is what the browser shows and what the site's own
+     * pages never carry.
+     */
+    fun isGate(html: String): Boolean {
+        val title = GATE_TITLE.find(html)?.groupValues?.get(1) ?: return false
+        return GATE_TITLES.any { title.contains(it, ignoreCase = true) }
+    }
+
+    /** The `<title>` of a document. */
+    private val GATE_TITLE = Regex("""<title[^>]*>([^<]*)</title>""", RegexOption.IGNORE_CASE)
+
+    /** Titles a page carries while Cloudflare is guarding it instead of serving the site. */
+    private val GATE_TITLES = listOf(
+        "Just a moment",
+        "Attention Required",
+        "Un instant",
+        "Checking your browser",
+        "Performing security verification",
+    )
+
     /** `var <random> = ["eyJkIj...", ...]`: config chunks that concatenate into JSON. */
     private val CONFIG_ARRAY = Regex("""var\s+\w+\s*=\s*\[((?:"[^"]*"\s*,?\s*)+)]""")
-
-    /** The hashed reader bundle, the build that defines the substitution alphabet. */
-    private val READER_SCRIPT = Regex("""<script[^>]*src=["']([^"']*[a-f0-9]{32}\.js[^"']*)["']""")
 
     /**
      * Advertisement slot index. Only `p4c8` marks one: the `_d*` keys of recent payloads are
@@ -53,23 +73,6 @@ internal object JapscanCrypto {
 
     /** Base64 alphabet order, the target of the substitution. */
     const val STANDARD_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
-
-    /** Returns the `reader.js` path referenced by [html], the key the alphabet is stored under. */
-    fun readerScript(html: String): String? = READER_SCRIPT.find(html)?.groupValues?.get(1)
-
-    /**
-     * Extracts the inline `<script>` that publishes the page config.
-     *
-     * The whole element is returned, not only its `var` statement: the reader also reads the globals
-     * that script sets, and the learning page has to reproduce them.
-     */
-    fun headScript(html: String): String? {
-        val match = CONFIG_ARRAY.find(html) ?: return null
-        val start = html.lastIndexOf("<script", match.range.first).takeIf { it >= 0 } ?: return null
-        val bodyStart = html.indexOf('>', start).takeIf { it >= 0 } ?: return null
-        val end = html.indexOf("</script>", bodyStart).takeIf { it >= 0 } ?: return null
-        return html.substring(bodyStart + 1, end)
-    }
 
     /**
      * Reads the encryption parameters of a chapter page.
@@ -91,7 +94,9 @@ internal object JapscanCrypto {
             tagName = tagName,
             payloadAttribute = payloadAttribute,
             indicatorAttribute = indicatorAttribute,
-            offset = config.optInt("s", 0),
+            // A negative drop would index before the start of the payload, which is a broken config
+            // rather than a payload to decrypt.
+            offset = config.optInt("s", 0).coerceAtLeast(0),
             payload = attribute(markup, "data-$payloadAttribute"),
             indicator = attribute(markup, "data-$indicatorAttribute"),
         )
@@ -119,9 +124,11 @@ internal object JapscanCrypto {
         for (index in 0 until array.length()) {
             if (index == adIndex) continue
             val path = array.optString(index, "")
-            // Recent payloads keep a PNG placeholder in the list; that path answers 404 on the CDN
-            // and would only show up as a broken page.
-            if (path.isEmpty() || path.substringBefore('?').lowercase().endsWith(".png")) continue
+            // Every page of a chapter is a `.png` now: a filter that dropped those emptied the list
+            // and made a working decryption look like a failed one.
+            // Absolute, relative or full: how the payload writes a page has changed once already, and
+            // the URL builder accepts all three. Only an empty entry is nothing to fetch.
+            if (path.isBlank()) continue
             paths += path
         }
         return paths.takeIf { it.isNotEmpty() }
