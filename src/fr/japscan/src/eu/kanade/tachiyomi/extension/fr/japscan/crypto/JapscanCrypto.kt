@@ -1,4 +1,4 @@
-package eu.kanade.tachiyomi.extension.fr.japscan
+package eu.kanade.tachiyomi.extension.fr.japscan.crypto
 
 import android.util.Base64
 import org.json.JSONObject
@@ -33,7 +33,7 @@ internal data class ReaderPage(
  * chapter cost one HTML request plus the images instead of a full WebView render.
  *
  * The only secret is the alphabet, which belongs to the `reader.js` build and is constant for it —
- * see [TableLearning].
+ * see [AlphabetHook] and [AlphabetStore].
  */
 internal object JapscanCrypto {
     /** `var <random> = ["eyJkIj...", ...]`: config chunks that concatenate into JSON. */
@@ -41,6 +41,9 @@ internal object JapscanCrypto {
 
     /** The hashed reader bundle, the build that defines the substitution alphabet. */
     private val READER_SCRIPT = Regex("""<script[^>]*src=["']([^"']*[a-f0-9]{32}\.js[^"']*)["']""")
+
+    /** The hash inside that name, which is the key the alphabet is stored under. */
+    private val BUILD_HASH = Regex("[a-f0-9]{32}")
 
     /**
      * Advertisement slot index. Only `p4c8` marks one: the `_d*` keys of recent payloads are
@@ -54,21 +57,13 @@ internal object JapscanCrypto {
     /** Base64 alphabet order, the target of the substitution. */
     const val STANDARD_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
 
-    /** Returns the `reader.js` path referenced by [html], the key the alphabet is stored under. */
+    /** Returns the `reader.js` path referenced by [html], the file that defines the alphabet. */
     fun readerScript(html: String): String? = READER_SCRIPT.find(html)?.groupValues?.get(1)
 
-    /**
-     * Extracts the inline `<script>` that publishes the page config.
-     *
-     * The whole element is returned, not only its `var` statement: the reader also reads the globals
-     * that script sets, and the learning page has to reproduce them.
-     */
-    fun headScript(html: String): String? {
-        val match = CONFIG_ARRAY.find(html) ?: return null
-        val start = html.lastIndexOf("<script", match.range.first).takeIf { it >= 0 } ?: return null
-        val bodyStart = html.indexOf('>', start).takeIf { it >= 0 } ?: return null
-        val end = html.indexOf("</script>", bodyStart).takeIf { it >= 0 } ?: return null
-        return html.substring(bodyStart + 1, end)
+    /** Returns the hash of the `reader.js` build [html] runs, the key its alphabet is stored under. */
+    fun build(html: String): String? {
+        val script = readerScript(html) ?: return null
+        return BUILD_HASH.find(script)?.value
     }
 
     /**
@@ -127,8 +122,8 @@ internal object JapscanCrypto {
         return paths.takeIf { it.isNotEmpty() }
     }
 
-    /** The decrypted JSON document, for diagnostics; `null` when the alphabet does not fit. */
-    fun rawJson(page: ReaderPage, alphabet: String): String? {
+    /** The decrypted JSON document of [page]; `null` when the alphabet does not fit. */
+    private fun rawJson(page: ReaderPage, alphabet: String): String? {
         if (alphabet.length != 62) return null
         if (page.payload.length <= page.offset) return null
         val base64 = unsubstituted(page, alphabet)
