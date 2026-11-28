@@ -626,9 +626,13 @@ abstract class Japscan :
 
     private suspend fun fastCapture(chapterUrl: String): FastPages? {
         val started = System.currentTimeMillis()
-        val html = httpCapture.chapterHtml(chapterUrl) { solveChallengeFromHtml(it, chapterUrl) }
+        // Cloudflare's interceptor can spend thirty seconds before giving up, and the page fetch
+        // below is the path that actually works: wait a short while for the markup and move on.
+        val html = withTimeoutOrNull(HTTP_MARKUP_TIMEOUT) {
+            httpCapture.chapterHtml(chapterUrl) { solveChallengeFromHtml(it, chapterUrl) }
+        }
         if (html == null) {
-            Log.d("JapscanReader", "http: no markup for $chapterUrl")
+            Log.d("JapscanReader", "http: no markup for $chapterUrl within ${HTTP_MARKUP_TIMEOUT.inWholeSeconds}s")
             return null
         }
         val htmlMs = System.currentTimeMillis() - started
@@ -1430,6 +1434,9 @@ abstract class Japscan :
 
         /** Images in flight during an HTTP capture. */
         private const val FAST_CONCURRENCY = 8
+
+        /** How long the HTTP markup attempt may take before the page path takes over. */
+        private val HTTP_MARKUP_TIMEOUT = 10.seconds
 
         /** How long the in-page download of a whole chapter may take. */
         private val BROWSER_FETCH_TIMEOUT = 4.minutes
