@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.extension.fr.japscan
 
 import android.util.Base64
+import android.util.Log
 import org.json.JSONObject
 
 /**
@@ -36,6 +37,9 @@ internal data class ReaderPage(
  * see [TableLearning].
  */
 internal object JapscanCrypto {
+    /** What a page of a chapter always ends in; anything else in the list is not a page. */
+    private const val PAGE_SUFFIX = ".png"
+
     /**
      * Whether [html] is Cloudflare's gate rather than the site's page.
      *
@@ -121,16 +125,21 @@ internal object JapscanCrypto {
 
         val adIndex = AD_INDEX.find(json)?.groupValues?.get(1)?.toIntOrNull() ?: -1
         val paths = ArrayList<String>(array.length())
+        var skipped = 0
         for (index in 0 until array.length()) {
             if (index == adIndex) continue
             val path = array.optString(index, "")
-            // Every page of a chapter is a `.png` now: a filter that dropped those emptied the list
-            // and made a working decryption look like a failed one.
-            // Absolute, relative or full: how the payload writes a page has changed once already, and
-            // the URL builder accepts all three. Only an empty entry is nothing to fetch.
-            if (path.isBlank()) continue
+            // A chapter's pages are images, and its list carries one entry that is not: the chapter
+            // has a page less than the list announces, and asking for that entry answers 404, which
+            // a downloader reads as a broken chapter. What a page ends in is what tells the two
+            // apart, and it costs nothing — this filter is the one the older capture had, inverted.
+            if (path.isBlank() || !path.substringBefore('?').lowercase().endsWith(PAGE_SUFFIX)) {
+                skipped++
+                continue
+            }
             paths += path
         }
+        if (skipped > 0) Log.d("JapscanReader", "decrypt: dropped $skipped entr(y/ies) that are not pages")
         return paths.takeIf { it.isNotEmpty() }
     }
 

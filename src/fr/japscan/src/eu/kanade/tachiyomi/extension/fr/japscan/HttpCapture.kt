@@ -64,7 +64,8 @@ internal class HttpCapture(
      * @return The markup of the real chapter page, or why there is none.
      */
     suspend fun chapterHtml(chapterUrl: String, solveCaptcha: (String) -> Boolean): Markup {
-        var html = text(chapterUrl) ?: return Markup.Failed
+        val first = runCatchingCancellable { text(chapterUrl) }
+        var html = first.getOrNull() ?: return failed(first.exceptionOrNull())
         var rounds = 0
         // The gate is decided by the markup itself, not by the captcha markers: the real chapter
         // page ships the captcha bundle too, with `window.__captcha = { needed: false }`.
@@ -79,7 +80,8 @@ internal class HttpCapture(
                 // WebView instead of spending a capture on the same wall.
                 return if (JapscanCrypto.isGate(html)) Markup.Gate else Markup.Failed
             }
-            html = text(chapterUrl) ?: return Markup.Failed
+            val again = runCatchingCancellable { text(chapterUrl) }
+            html = again.getOrNull() ?: return failed(again.exceptionOrNull())
         }
         return if (hasPage(html)) {
             Markup.Ok(html)
@@ -88,6 +90,29 @@ internal class HttpCapture(
         } else {
             Markup.Failed
         }
+    }
+
+    /**
+     * Classifies a markup request that never produced a body.
+     *
+     * A challenge is not always a page: the app interrupts the request before the body arrives, and
+     * the ten seconds this source allows can run out while that retry loop is still going. Both look
+     * exactly like "no markup", which is why the failure itself is read here — its name or message
+     * says Cloudflare — and why it is logged, so a gate that arrives some other way is recognised
+     * next time instead of being reported as an unreadable chapter.
+     */
+    private fun failed(cause: Throwable?): Markup {
+        if (cause != null) {
+            Log.w(
+                "JapscanReader",
+                "http: markup failed: ${cause::class.java.simpleName}: ${cause.message ?: "(no message)"}",
+            )
+        }
+        val name = cause?.let { it::class.java.name } ?: ""
+        val message = cause?.message ?: ""
+        val challenge = name.contains("cloudflare", ignoreCase = true) ||
+            message.contains("challenge", ignoreCase = true)
+        return if (challenge) Markup.Gate else Markup.Failed
     }
 
     /** Reports whether [html] carries a chapter payload, which a gated page never does. */

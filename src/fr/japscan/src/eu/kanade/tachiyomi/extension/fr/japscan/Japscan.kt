@@ -302,6 +302,10 @@ abstract class Japscan :
         // downloaded ahead of being looked at.
         when (val fast = runCatchingCancellable { fastCapture(chapterUrl) }.getOrNull()) {
             is FastPages.Paths -> {
+                // The count the reader is given, next to the count the payload holds: the two differ
+                // by the entry the list carries that is not a page, and seeing both makes that
+                // difference a fact in the log instead of a suspicion.
+                Log.d("JapscanReader", "getPageList end: ${fast.paths.size} pages for $chapterUrl")
                 rememberPageList(chapterUrl, fast.paths)
                 // The pages are ordinary files on the CDN and the client carries the session that
                 // earns them, so the reader is handed their addresses: it downloads the page it is
