@@ -29,23 +29,6 @@ internal class HttpCapture(
     /** Directory a rejected markup is dumped to, for diagnosing the gate. */
     private val debugDir: File? = null,
 ) {
-    /**
-     * Outcome of [spool].
-     *
-     * @property paths Absolute paths of the spooled pages, in page order.
-     * @property requested Pages the chapter announced.
-     * @property elapsedMs Wall time of the whole download.
-     */
-    data class Spool(
-        val paths: List<String>,
-        val requested: Int,
-        val elapsedMs: Long,
-        /** The CDN refused the probe: this client has no business asking again right now. */
-        val refused: Boolean = false,
-    ) {
-        val complete: Boolean get() = paths.size == requested
-    }
-
     /** What the site said about an answer, which is what decides the next move. */
     enum class CaptchaOutcome {
         /** The answer was taken; the chapter page is one request away. */
@@ -82,8 +65,8 @@ internal class HttpCapture(
     /**
      * Fetches the chapter markup, clearing the captcha when the site asks for one.
      *
-     * @param solveCaptcha Called with the served HTML; returns `true` once the site accepted an
-     * answer, which is then followed by a fresh GET.
+     * @param solveCaptcha Called with the served HTML; returns what the site answered, which decides
+     * whether the answer is worth another try.
      * @return The markup of the real chapter page, or why there is none.
      */
     suspend fun chapterHtml(chapterUrl: String, solveCaptcha: suspend (String) -> CaptchaOutcome): Markup {
