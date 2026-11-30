@@ -1,3 +1,4 @@
+import gzip
 import json
 import os
 import re
@@ -212,3 +213,10 @@ with REPO_DIR.joinpath("index.json").open("w", encoding="utf-8") as index_file:
     )
 
 print(f"Successfully generated index.json (protobuf schema) with {len(protobuf_extensions)} extensions.")
+
+# The compact form the newer stores actually fetch: the same index as gzipped protobuf binary,
+# an eighth of the proto-JSON above.
+with REPO_DIR.joinpath("index.pb").open("wb") as index_pb_file:
+    index_pb_file.write(gzip.compress(index.SerializeToString(deterministic=True), mtime=0))
+
+print(f"Successfully generated index.pb with {len(protobuf_extensions)} extensions.")
