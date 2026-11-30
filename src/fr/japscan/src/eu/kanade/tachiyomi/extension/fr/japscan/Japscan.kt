@@ -435,15 +435,20 @@ abstract class Japscan :
         // The site states a length on the captcha page, and knows its own chapter: when the list
         // holds exactly that many entries, there is nothing to check — the entries the CDN does not
         // serve only exist because the list is longer than the chapter.
-        val pages = if (stated != null && stated == paths.size) {
+        // The check is what tells a page from an entry that is not one, and it is also what records
+        // it: while the recording is on, every chapter is checked so the file has the answer for the
+        // chapters whose length already matched.
+        val entries = if (!PageLog.ENABLED && stated != null && stated == paths.size) {
             Log.d("JapscanReader", "http: the site states $stated pages, the list matches: not checked")
-            paths
+            paths.map { PageLog.Entry(it, served = true) }
         } else {
-            if (stated != null) {
+            if (stated != null && stated != paths.size) {
                 Log.d("JapscanReader", "http: the site states $stated pages, the list holds ${paths.size}: checking")
             }
             servedOnly(paths)
         }
+        PageLog.record(applicationContext, chapterUrl, stated, entries)
+        val pages = entries.filter { it.served }.map { it.path }
 
         // Nothing is downloaded here. The pages are ordinary files on the CDN and the reader fetches
         // the one it displays, so the list is the whole cost of opening a chapter — the images are
@@ -704,7 +709,7 @@ abstract class Japscan :
      * downloads are served from its cache afterwards. A page that fails for any reason other than a
      * refusal is kept — a flaky network must not remove a real page.
      */
-    private suspend fun servedOnly(paths: List<String>): List<String> = coroutineScope {
+    private suspend fun servedOnly(paths: List<String>): List<PageLog.Entry> = coroutineScope {
         val buster = cacheBuster()
         val gate = Semaphore(PROBE_CONCURRENCY)
         val kept = paths.map { path ->
@@ -723,19 +728,18 @@ abstract class Japscan :
                                     "JapscanReader",
                                     "http: not a page (${response.code}): ${path.substringAfterLast('/')}",
                                 )
-                                null
+                                PageLog.Entry(path, served = false)
                             } else {
-                                path
+                                PageLog.Entry(path, served = true)
                             }
                         }
-                    }.getOrElse { path }
+                    }.getOrElse { PageLog.Entry(path, served = true) }
                 }
             }
         }.awaitAll()
-        kept.filterNotNull().also {
-            if (it.size != paths.size) {
-                Log.d("JapscanReader", "http: ${paths.size} entries, ${it.size} pages")
-            }
+        kept.also {
+            val served = it.count { entry -> entry.served }
+            if (served != paths.size) Log.d("JapscanReader", "http: ${paths.size} entries, $served pages")
         }
     }
 
