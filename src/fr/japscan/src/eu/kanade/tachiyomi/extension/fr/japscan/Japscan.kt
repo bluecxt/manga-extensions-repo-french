@@ -712,12 +712,13 @@ abstract class Japscan :
             preferences.edit().putString(HONEYPOT_KEY, name).apply()
             return value
         }
-        // Nothing, or more than one: the rule has failed for this build, and saying so is the point
-        // of running it — what follows still works, but a reader of the log knows it is the fallback.
-        Log.w(
-            "JapscanReader",
-            "http: the four-char rule left ${fourChar.size} candidate(s), falling back to the rest",
-        )
+        // Nothing, or more than one: the rule has failed for this build. While it is being tried, the
+        // chapter fails with the numbers that broke it — a fallback that works quietly is exactly
+        // what would hide a broken rule for months.
+        val detail = numbers.entries.joinToString(" ") { "${it.key}=${it.value}" }
+        val message = "Japscan: the four-char rule left ${fourChar.size} candidate(s) — $detail"
+        Log.w("JapscanReader", "http: $message")
+        if (FOUR_CHAR_STRICT) throw IllegalStateException(message)
 
         preferences.getString(HONEYPOT_KEY, null)?.let { learned ->
             val value = numbers[learned]?.takeIf { it >= 0 && it < paths.size }
@@ -1055,6 +1056,15 @@ abstract class Japscan :
 
         /** Characters of the key that names the entry to drop, in every build seen. */
         private const val FOUR_CHAR = 4
+
+        /**
+         * Whether a failed rule stops the chapter instead of falling back.
+         *
+         * On while the rule is being tried: a fallback that works quietly is what would hide a rule
+         * that no longer holds. Turn it off once the rule is trusted, and a failing one costs the
+         * drop instead of the chapter.
+         */
+        private const val FOUR_CHAR_STRICT = true
 
         /** Where the name learned from the payload is kept, and the candidates still in the running. */
         private const val HONEYPOT_KEY = "honeypot_key"
