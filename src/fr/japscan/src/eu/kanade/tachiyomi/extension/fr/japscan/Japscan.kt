@@ -615,13 +615,14 @@ abstract class Japscan :
         val bySuffix = paths.groupBy { it.substringAfterLast('/').substringAfterLast('.', "") }
         if (bySuffix.size != 2) return paths
         val odd = bySuffix.entries.firstOrNull { it.value.size == 1 } ?: return paths
-        val kept = paths.filterNot { it in odd.value }
+        val dropped = odd.value.single()
+        val position = paths.indexOf(dropped) + 1
         Log.d(
             "JapscanReader",
             "http: dropped the only .${odd.key} among .${bySuffix.keys.first { it != odd.key }} " +
-                "(${odd.value.single().substringAfterLast('/')}, ${kept.size} pages kept)",
+                "(${dropped.substringAfterLast('/')} at $position, ${paths.size - 1} pages kept)",
         )
-        return kept
+        return paths.filterNot { it == dropped }
     }
 
     /**
