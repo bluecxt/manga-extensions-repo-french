@@ -32,7 +32,7 @@ import kotlin.time.Duration.Companion.seconds
 internal class ImageBridge(
     private val context: Context,
     private val userAgent: String?,
-    private val referer: () -> String,
+    private val siteUrl: String,
 ) {
     private val main = Handler(Looper.getMainLooper())
 
@@ -87,12 +87,26 @@ internal class ImageBridge(
             val loaded = CompletableDeferred<Boolean>()
             view.webViewClient = object : WebViewClient() {
                 override fun onPageFinished(view: WebView, url: String) {
+                    Log.d(TAG, "bridge: page finished $url")
                     if (!loaded.isCompleted) loaded.complete(true)
+                }
+
+                override fun onReceivedError(
+                    view: WebView,
+                    request: WebResourceRequest,
+                    error: android.webkit.WebResourceError,
+                ) {
+                    // The main frame failing is the one error that explains a bridge that never
+                    // loads: everything else is an asset the page can live without.
+                    if (request.isForMainFrame) {
+                        Log.w(TAG, "bridge: main frame failed ${error.errorCode} ${error.description}")
+                        if (!loaded.isCompleted) loaded.complete(false)
+                    }
                 }
 
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = false
             }
-            view.loadUrl(referer(), emptyMap())
+            view.loadUrl(siteUrl, emptyMap())
             val ok = withTimeoutOrNull(LOAD_TIMEOUT) { loaded.await() } ?: false
             siteReady = ok
             Log.d(TAG, "bridge: site loaded=$ok")

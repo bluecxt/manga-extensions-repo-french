@@ -75,9 +75,7 @@ abstract class Japscan :
 
     /** Fetches a page through a page of the site, for the addresses the CDN refuses. */
     private val imageBridge by lazy {
-        ImageBridge(applicationContext, headers["User-Agent"]) {
-            currentChapter.ifEmpty { baseUrl }
-        }
+        ImageBridge(applicationContext, headers["User-Agent"], baseUrl)
     }
 
     /** Bytes of the pages the bridge already fetched. */
@@ -683,13 +681,19 @@ abstract class Japscan :
                     .build()
             }
         }
-        Log.w(
-            "JapscanReader",
-            "http: page $number/$total not served (${response.code}), blank instead",
-        )
-        // The one place the site answers for itself: this page does not exist, whatever its address
-        // looks like. Recording it is what may, after enough chapters, tell a honeypot from a page.
-        PageLog.honeypot(applicationContext, currentChapter, number, total, path)
+        // Only a 404 says the page does not exist. A refusal says the site would not answer, which
+        // is a different fact: recording one as a honeypot would teach the file a lie, and the file
+        // is the only reason the recording exists.
+        if (response.code == 404) {
+            Log.w("JapscanReader", "http: page $number/$total does not exist, blank instead")
+            PageLog.honeypot(applicationContext, currentChapter, number, total, path)
+        } else {
+            Log.w(
+                "JapscanReader",
+                "http: page $number/$total refused (${response.code}) and the browser could not " +
+                    "get it either, blank instead",
+            )
+        }
         return blankPage(response)
     }
 
