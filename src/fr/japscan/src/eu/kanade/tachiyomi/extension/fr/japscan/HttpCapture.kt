@@ -185,6 +185,27 @@ internal class HttpCapture(
         }
     }.onFailure { Log.w("JapscanReader", "http: GET $url failed: ${it.message}") }.getOrNull()
 
+    /**
+     * Whether the CDN has the file at [path], or `null` when it would not say.
+     *
+     * Asked once per build, to check an entry this source is about to drop on the word of the
+     * payload: a page that answers 200 is a page, and dropping it would cost the chapter an image.
+     * A refusal answers nothing at all — Cloudflare holds those requests — and stays inconclusive.
+     */
+    suspend fun pageExists(path: String, buster: String): Boolean? = runCatchingCancellable {
+        val request = Request.Builder()
+            .url(url(path, buster))
+            .headers(headers)
+            .build()
+        client.newCall(request).execute().use { response ->
+            when {
+                response.isSuccessful -> true
+                response.code == 404 -> false
+                else -> null
+            }
+        }
+    }.onFailure { Log.w("JapscanReader", "http: the existence check failed: ${it.message}") }.getOrNull()
+
     /** Absolute CDN URL of a decrypted path, with the cache-busting parameter of this chapter. */
     fun url(path: String, cacheBuster: String): String {
         val absolute = when {

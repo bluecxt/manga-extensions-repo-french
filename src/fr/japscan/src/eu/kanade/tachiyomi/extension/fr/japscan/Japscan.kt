@@ -473,13 +473,35 @@ abstract class Japscan :
         // free once the page has carried it: a chapter whose list holds exactly that many entries
         // has nothing to drop, whatever the payload says — removing one there would cost a page.
         val marked = markedIndex(payload.numbers, paths)
+        val lone = loneSuffixIndex(paths)
         val pages = when {
-            stated == null -> withoutMarkedEntry(paths, marked)
-            stated == paths.size -> {
+            // The site states the length and the list already holds it: there is nothing to drop,
+            // and dropping on the payload's word would cost a page.
+            stated != null && stated == paths.size -> {
                 Log.d("JapscanReader", "http: the list matches the stated count, nothing dropped")
                 paths
             }
-            else -> withoutMarkedEntry(paths, marked)
+            // An entry alone in its file type is the injected one, and that needs no confirmation:
+            // a chapter never changes a page's type. When the payload names another entry, the file
+            // type wins and the name is forgotten — it is wrong, or it has been reused.
+            lone != null && marked != lone -> {
+                Log.w(
+                    "JapscanReader",
+                    "http: the payload marks $marked but the entry alone in its type is $lone: " +
+                        "the file type wins, forgetting ${'$'}{preferences.getString(HONEYPOT_KEY, null)}",
+                )
+                preferences.edit().remove(HONEYPOT_KEY).remove(HONEYPOT_CANDIDATES).apply()
+                dropAt(paths, lone)
+            }
+            lone != null -> {
+                Log.d("JapscanReader", "http: dropped the entry alone in its type at ${lone + 1}")
+                dropAt(paths, lone)
+            }
+            // Nothing free to go on: the payload's word is checked once per build by asking the CDN
+            // whether that entry exists at all. Only a 404 allows the drop; a page, or a refusal,
+            // keeps the entry — a blank page costs less than a page of the chapter.
+            marked != null -> verifyMarked(paths, marked, payload.paths[marked])
+            else -> paths
         }
 
         // Nothing is downloaded here. The pages are ordinary files on the CDN and the reader fetches
@@ -625,34 +647,37 @@ abstract class Japscan :
      * only entry that ever is. That case is settled here, before anything is downloaded; the case
      * where it lands on the same suffix is untouched, because nothing there tells them apart.
      */
-    private fun withoutMarkedEntry(paths: List<String>, marked: Int?): List<String> {
-        if (marked != null) {
-            val dropped = paths[marked]
-            // The two rules must agree: the payload says which entry it is, the suffix says which
-            // one stands out. A disagreement is worth a line, because it is how a changed build is
-            // noticed before it costs a page.
-            val lone = loneSuffixIndex(paths)
-            if (lone != null && lone != marked) {
-                Log.w(
-                    "JapscanReader",
-                    "http: the payload marks $marked but the lone type marks $lone: payload wins",
-                )
-            }
-            Log.d(
-                "JapscanReader",
-                "http: dropped the entry the payload marks " +
-                    "(${dropped.substringAfterLast('/')} at ${marked + 1}, ${paths.size - 1} pages kept)",
-            )
-            return paths.filterIndexed { index, _ -> index != marked }
-        }
-        val lone = loneSuffixIndex(paths) ?: return paths
-        val dropped = paths[lone]
+    private fun dropAt(paths: List<String>, index: Int): List<String> {
         Log.d(
             "JapscanReader",
-            "http: dropped the only entry of its type (${dropped.substringAfterLast('/')} at ${lone + 1}, " +
-                "${paths.size - 1} pages kept)",
+            "http: dropped ${paths[index].substringAfterLast('/')} at ${index + 1} " +
+                "(${paths.size - 1} pages kept)",
         )
-        return paths.filterIndexed { index, _ -> index != lone }
+        return paths.filterIndexed { position, _ -> position != index }
+    }
+
+    /**
+     * Drops the entry the payload marks, once the CDN has said it does not exist.
+     *
+     * The name of the field belongs to the site's build, and a build is free to give that name to
+     * something else: a remembered name that lies would remove a page of the chapter, silently. The
+     * question is therefore asked once per build — the answer is kept — and only a 404 drops
+     * anything. A page keeps itself, and a refusal keeps it too.
+     */
+    private suspend fun verifyMarked(paths: List<String>, index: Int, path: String): List<String> {
+        if (preferences.getBoolean(HONEYPOT_VERIFIED, false)) return dropAt(paths, index)
+        val exists = httpCapture.pageExists(path, cacheBuster())
+        Log.d("JapscanReader", "http: checking the entry the payload marks: exists=$exists")
+        if (exists == false) {
+            preferences.edit().putBoolean(HONEYPOT_VERIFIED, true).apply()
+            return dropAt(paths, index)
+        }
+        Log.w(
+            "JapscanReader",
+            "http: the marked entry ${if (exists == true) "is a page" else "could not be checked"}, " +
+                "keeping it",
+        )
+        return paths
     }
 
     /**
@@ -662,8 +687,7 @@ abstract class Japscan :
      * `p6cc` in an earlier one — so the name is learned instead of written down. A chapter whose
      * list is alone in its file type tells both the index and, among the numbers the payload holds,
      * which keys could be carrying it. The index is drawn afresh for every load, so a key that is
-     * wrong stops matching on the next chapter: the candidates are narrowed until one is left, and
-     * that one is used from then on, including for the chapters whose list gives nothing away.
+     * wrong stops matching on the next chapter: the candidates are narrowed until one is left.
      */
     private fun markedIndex(numbers: Map<String, Int>, paths: List<String>): Int? {
         val inRange = numbers.filterValues { it >= 0 && it < paths.size }
@@ -1009,6 +1033,9 @@ abstract class Japscan :
         /** Where the name learned from the payload is kept, and the candidates still in the running. */
         private const val HONEYPOT_KEY = "honeypot_key"
         private const val HONEYPOT_CANDIDATES = "honeypot_candidates"
+
+        /** Whether the marked entry has been seen answering nothing, which makes the drop final. */
+        private const val HONEYPOT_VERIFIED = "honeypot_verified"
 
         /** Per-open tokens for the CDN's own cache, which remembers a 403 per path. */
         private val CACHE_BUSTER = java.util.Random()
