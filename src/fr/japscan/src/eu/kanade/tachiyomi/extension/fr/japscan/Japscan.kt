@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.extension.fr.japscan
 
+import android.util.Base64
 import android.util.Log
 import androidx.preference.ListPreference
 import androidx.preference.PreferenceScreen
@@ -25,9 +26,11 @@ import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.FormBody
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.json.JSONArray
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
@@ -58,6 +61,9 @@ abstract class Japscan :
 
     private val preferences by getPreferencesLazy()
 
+    /** The page addresses handed to the reader, so their misses can be answered with a blank page. */
+    private val servedPages: MutableSet<String> = mutableSetOf()
+
     /** Wall clock until which the captcha endpoint refuses validations; 0 when it accepts them. */
     @Volatile
     private var captchaBlockedUntil: Long = 0L
@@ -86,6 +92,23 @@ abstract class Japscan :
      * the courtesy delay below stays on everything else.
      */
     override fun OkHttpClient.Builder.configureClient(): OkHttpClient.Builder = apply {
+        // A chapter announces one entry the CDN does not serve — the site shows that chapter with a
+        // page less. A downloader reads the 404 as a broken chapter and stops; the reader reads it as
+        // a page that will not load and waits. Answering with an empty page instead makes the list
+        // match the chapter and costs one blank sheet, which is what the site itself shows.
+        addInterceptor { chain ->
+            val response = chain.proceed(chain.request())
+            if (response.code == 404 && isPageAddress(chain.request().url.encodedPath)) {
+                Log.d("JapscanReader", "http: page not served, blank instead: …${chain.request().url.encodedPath.takeLast(24)}")
+                response.newBuilder()
+                    .code(200)
+                    .message("OK")
+                    .body(BLANK_PAGE.toResponseBody("image/png".toMediaType()))
+                    .build()
+            } else {
+                response
+            }
+        }
         addInterceptor { chain -> CookieSync.intercept(chain) }
         rateLimit(permits = FAST_CONCURRENCY, period = 1.seconds) { it.host.endsWith(SITE_DOMAIN) }
         rateLimit(1, 2.seconds)
@@ -346,6 +369,17 @@ abstract class Japscan :
                 Log.w("JapscanReader", "http: Cloudflare gate on the markup of $chapterUrl")
                 return FastPages.Gate
             }
+            // Nothing at all after the budget: a challenge is exactly what a request that never
+            // lands looks like from here, because the app retries it internally until it gives up.
+            // Saying so is what turns "this chapter is unreadable" into the one instruction that
+            // works, and a chapter that is merely slow costs a retry.
+            null -> {
+                Log.w(
+                    "JapscanReader",
+                    "http: no markup for $chapterUrl within ${HTTP_MARKUP_TIMEOUT.inWholeSeconds}s, reading it as a gate",
+                )
+                return FastPages.Gate
+            }
             else -> {
                 Log.d("JapscanReader", "http: no markup for $chapterUrl within ${HTTP_MARKUP_TIMEOUT.inWholeSeconds}s")
                 return FastPages.Failed
@@ -514,7 +548,21 @@ abstract class Japscan :
      */
     private fun pagesOf(paths: List<String>): List<Page> {
         val buster = cacheBuster()
+        synchronized(servedPages) {
+            servedPages.clear()
+            servedPages.addAll(paths)
+        }
         return paths.mapIndexed { index, path -> Page(index, imageUrl = httpCapture.url(path, buster)) }
+    }
+
+    /**
+     * Whether [path] is a page this source handed to the reader.
+     *
+     * Only those addresses are answered with a blank page when the CDN has nothing: a 404 anywhere
+     * else is a real answer and must stay one.
+     */
+    private fun isPageAddress(path: String): Boolean = synchronized(servedPages) {
+        servedPages.any { path.endsWith(it) || it.endsWith(path) }
     }
 
     /** A per-request token the CDN uses to keep its own cache out of the way. */
@@ -603,6 +651,19 @@ abstract class Japscan :
 
         /** How long the markup of a chapter may take before the chapter is reported unreadable. */
         private val HTTP_MARKUP_TIMEOUT = 10.seconds
+
+        /**
+         * The smallest transparent PNG there is.
+         *
+         * A chapter's list contains one entry the CDN does not serve, and a download fails on it
+         * while the reader waits on it forever. A blank page keeps both going.
+         */
+        private val BLANK_PAGE: ByteArray by lazy {
+            Base64.decode(
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+                Base64.DEFAULT,
+            )
+        }
 
         /** Per-open tokens for the CDN's own cache, which remembers a 403 per path. */
         private val CACHE_BUSTER = java.util.Random()
