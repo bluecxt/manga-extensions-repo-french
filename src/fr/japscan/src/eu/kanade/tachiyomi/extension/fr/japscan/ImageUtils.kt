@@ -208,7 +208,12 @@ fun orderUuidsByImageVerticalityRanked(items: List<Pair<String, String>>, limit:
     require(items.size == 4) { "Exactly 4 Base64 segments are required." }
     // A strip that does not decode makes the ordering impossible: saying so lets the captcha solver
     // try another answer instead of ordering four images that are not four images.
-    val bitmaps = items.map { (_, src) -> decodeBase64ToImage(src) ?: return emptyList() }
+    val bitmaps = items.map { (uuid, src) ->
+        decodeBase64ToImage(src) ?: run {
+            android.util.Log.w("JapscanReader", "captcha: strip $uuid does not decode (${src.length} chars)")
+            return emptyList()
+        }
+    }
     try {
         val heights = bitmaps.map { it.height }
         val cost = computeCostMatrix(bitmaps)

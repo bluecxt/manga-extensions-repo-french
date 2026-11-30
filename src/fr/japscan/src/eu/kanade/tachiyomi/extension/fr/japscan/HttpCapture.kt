@@ -3,9 +3,11 @@ package eu.kanade.tachiyomi.extension.fr.japscan
 import android.util.Log
 import keiyoushi.network.Fetch
 import keiyoushi.network.get
+import kotlinx.coroutines.delay
 import okhttp3.Headers
 import okhttp3.OkHttpClient
 import java.io.File
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Reads a chapter over HTTP instead of driving the site's reader in a WebView.
@@ -44,6 +46,27 @@ internal class HttpCapture(
         val complete: Boolean get() = paths.size == requested
     }
 
+    /** What the site said about an answer, which is what decides the next move. */
+    enum class CaptchaOutcome {
+        /** The answer was taken; the chapter page is one request away. */
+        Accepted,
+
+        /** The token is good but the answer came sooner than a person could read the strips. */
+        TooFast,
+
+        /** The token is dead: another answer needs another puzzle. */
+        Expired,
+
+        /** The order was not the one the site expected. */
+        Wrong,
+
+        /** Validations are paused for a while; insisting spends the budget that is left. */
+        RateLimited,
+
+        /** The puzzle could not be read, so there is nothing to answer. */
+        Unavailable,
+    }
+
     /** What [chapterHtml] came back with. */
     sealed interface Markup {
         /** The chapter page, ready to decrypt. */
@@ -63,7 +86,7 @@ internal class HttpCapture(
      * answer, which is then followed by a fresh GET.
      * @return The markup of the real chapter page, or why there is none.
      */
-    suspend fun chapterHtml(chapterUrl: String, solveCaptcha: (String) -> Boolean): Markup {
+    suspend fun chapterHtml(chapterUrl: String, solveCaptcha: suspend (String) -> CaptchaOutcome): Markup {
         val first = runCatchingCancellable { text(chapterUrl) }
         var html = first.getOrNull() ?: return failed(first.exceptionOrNull())
         var rounds = 0
@@ -72,14 +95,25 @@ internal class HttpCapture(
         while (!hasPage(html) && rounds < CAPTCHA_ROUNDS) {
             rounds++
             dump(html, "captcha-$rounds")
-            val solved = solveCaptcha(html)
-            Log.d("JapscanReader", "http: gate round $rounds solved=$solved")
-            if (!solved) {
-                // A page the site will not hand over and no captcha to answer is Cloudflare's, and
-                // no amount of asking again changes that: the caller is told, so it can point at the
-                // WebView instead of spending a capture on the same wall.
-                return if (JapscanCrypto.isGate(html)) Markup.Gate else Markup.Failed
+            val outcome = solveCaptcha(html)
+            Log.d("JapscanReader", "http: captcha round $rounds: $outcome")
+            when (outcome) {
+                // The site answered a puzzle it had just served: it wants a slower reader, and the
+                // token is still good, so the wait happens here and the answer is sent again.
+                CaptchaOutcome.TooFast -> {
+                    delay(TOO_FAST_PAUSE)
+                    continue
+                }
+                CaptchaOutcome.RateLimited, CaptchaOutcome.Unavailable -> {
+                    // Every answer counts against a budget the site enforces, and a puzzle that
+                    // could not even be read will not read better on the same page. Cloudflare is
+                    // told apart from both: it is the one wall a browser can pass.
+                    return if (JapscanCrypto.isGate(html)) Markup.Gate else Markup.Failed
+                }
+                CaptchaOutcome.Accepted, CaptchaOutcome.Expired, CaptchaOutcome.Wrong -> Unit
             }
+            // A refused token is dead — the site says so itself — so the only way forward is a fresh
+            // page, and with it a fresh puzzle.
             val again = runCatchingCancellable { text(chapterUrl) }
             html = again.getOrNull() ?: return failed(again.exceptionOrNull())
         }
@@ -146,8 +180,11 @@ internal class HttpCapture(
     }
 
     private companion object {
-        /** 8 in flight saturates a mobile link without hammering the CDN. */
+        /** How many fresh puzzles one chapter is worth: each one costs a request and a validation. */
         const val CAPTCHA_ROUNDS = 3
+
+        /** The wait the site wants between serving the strips and being answered. */
+        val TOO_FAST_PAUSE = 2.seconds
 
         const val SPOOL_BUFFER = 64 * 1024
         val CACHE_BUSTER = java.util.Random()

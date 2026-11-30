@@ -450,60 +450,85 @@ abstract class Japscan :
      * Solves the strip-ordering captcha from any page HTML: the copy the HTTP client got, or the one
      * the WebView fetched for itself when the captcha is only shown to a real browser.
      */
-    private fun solveChallengeFromHtml(pageHtml: String, chapterUrl: String): Boolean {
+    private suspend fun solveChallengeFromHtml(pageHtml: String, chapterUrl: String): HttpCapture.CaptchaOutcome {
         val stripsContent = STRIPS_ARRAY_REGEX.find(pageHtml)?.groupValues?.get(1).orEmpty()
-        val token = TOKEN_REGEX.find(pageHtml)?.groupValues?.get(1) ?: return false
-        if (stripsContent.isEmpty()) return false
+        val token = TOKEN_REGEX.find(pageHtml)?.groupValues?.get(1) ?: run {
+            Log.w("JapscanReader", "captcha: no token in ${pageHtml.length} chars of page")
+            return HttpCapture.CaptchaOutcome.Unavailable
+        }
+        if (stripsContent.isEmpty()) {
+            Log.w("JapscanReader", "captcha: no strips in ${pageHtml.length} chars of page")
+            return HttpCapture.CaptchaOutcome.Unavailable
+        }
 
         val items = ELEMENT_REGEX.findAll(stripsContent).map {
             it.groupValues[1] to it.groupValues[2]
         }.toList()
         if (items.size != 4) {
-            Log.d("JapscanDebug", "Captcha items count is not 4: ${items.size}")
-            return false
+            Log.w("JapscanReader", "captcha: ${items.size} strips in the page, expected 4")
+            return HttpCapture.CaptchaOutcome.Unavailable
         }
-        val answers = runCatching { orderUuidsByImageVerticalityRanked(items, CAPTCHA_ATTEMPTS) }
-            .getOrDefault(emptyList())
-        if (answers.isEmpty()) return false
+        val ordered = runCatching { orderUuidsByImageVerticalityRanked(items, CAPTCHA_ATTEMPTS) }
+        ordered.exceptionOrNull()?.let {
+            Log.w("JapscanReader", "captcha: ordering threw ${it::class.java.simpleName}: ${it.message}")
+        }
+        val answers = ordered.getOrDefault(emptyList())
+        if (answers.isEmpty()) {
+            // The only silent failure there was: the strips arrived, and could not be read or ranked.
+            Log.w("JapscanReader", "captcha: the 4 strips could not be ordered")
+            return HttpCapture.CaptchaOutcome.Unavailable
+        }
         // The site counts every validation, right or wrong, and answers `too_many_requests` once a
         // budget is spent. Hammering it is what kept a solvable captcha failing.
         if (System.currentTimeMillis() < captchaBlockedUntil) {
-            Log.d("JapscanDebug", "Captcha rate-limited, ${(captchaBlockedUntil - System.currentTimeMillis()) / 1000}s left")
-            return false
+            Log.w(
+                "JapscanReader",
+                "captcha: rate-limited, ${(captchaBlockedUntil - System.currentTimeMillis()) / 1000}s left",
+            )
+            return HttpCapture.CaptchaOutcome.RateLimited
         }
-        // The scoring is a heuristic and the site accepts several answers per token: submit the
-        // best candidate, then the next best ones, instead of stopping at the first miss.
-        for (answer in answers) {
-            Log.d("JapscanDebug", "Captcha ordered UUIDs: $answer")
-            val accepted = runCatching {
-                val multipartBody = MultipartBody.Builder()
-                    .setType(MultipartBody.FORM)
-                    .addFormDataPart("token", token)
-                    .addFormDataPart("answer", answer.toJsonString())
-                    .build()
+        // The scoring is a heuristic, and the site takes one answer per token: the best candidate is
+        // submitted, and a refusal means the token is spent — another candidate would be answered
+        // `expired`, which is what kept this failing. What the refusal was decides the next move.
+        val answer = answers.first()
+        Log.d("JapscanReader", "captcha: ordered $answer")
+        val outcome = runCatching {
+            val multipartBody = MultipartBody.Builder()
+                .setType(MultipartBody.FORM)
+                .addFormDataPart("token", token)
+                .addFormDataPart("answer", answer.toJsonString())
+                .build()
 
-                val captchaRequest = Request.Builder()
-                    .url("$baseUrl/validate-captcha/")
-                    .header("Referer", chapterUrl)
-                    .post(multipartBody)
-                    .build()
+            val captchaRequest = Request.Builder()
+                .url("$baseUrl/validate-captcha/")
+                .header("Referer", chapterUrl)
+                .post(multipartBody)
+                .build()
 
-                client.newCall(captchaRequest).execute().use { resp ->
-                    val body = resp.body.string()
-                    Log.d("JapscanDebug", "Captcha response: $body")
-                    if (CAPTCHA_RATE_LIMIT_REGEX.containsMatchIn(body)) {
+            client.newCall(captchaRequest).execute().use { resp ->
+                val body = resp.body.string()
+                Log.d("JapscanReader", "captcha: answer said ${body.take(160)}")
+                when {
+                    CAPTCHA_SUCCESS_REGEX.containsMatchIn(body) -> HttpCapture.CaptchaOutcome.Accepted
+                    CAPTCHA_TOO_FAST_REGEX.containsMatchIn(body) -> HttpCapture.CaptchaOutcome.TooFast
+                    CAPTCHA_EXPIRED_REGEX.containsMatchIn(body) -> HttpCapture.CaptchaOutcome.Expired
+                    CAPTCHA_RATE_LIMIT_REGEX.containsMatchIn(body) -> {
                         captchaBlockedUntil = System.currentTimeMillis() + CAPTCHA_COOLDOWN.inWholeMilliseconds
-                        Log.w("JapscanReader", "captcha rate-limited, pausing ${CAPTCHA_COOLDOWN.inWholeSeconds}s")
+                        Log.w(
+                            "JapscanReader",
+                            "captcha: rate-limited, pausing ${CAPTCHA_COOLDOWN.inWholeSeconds}s",
+                        )
+                        HttpCapture.CaptchaOutcome.RateLimited
                     }
-                    body.contains(CAPTCHA_SUCCESS_REGEX)
+                    else -> HttpCapture.CaptchaOutcome.Wrong
                 }
-            }.getOrDefault(false)
-            if (accepted) return true
-            // A rate limit is not a wrong answer: another candidate only spends more of the same
-            // budget.
-            if (System.currentTimeMillis() < captchaBlockedUntil) return false
+            }
+        }.getOrElse {
+            Log.w("JapscanReader", "captcha: validation failed: ${it.message}")
+            HttpCapture.CaptchaOutcome.Unavailable
         }
-        return false
+
+        return outcome
     }
 
     /** Short-lived page list of a chapter, so a read followed by a download captures it once. */
@@ -613,6 +638,8 @@ abstract class Japscan :
         private val CHAPTER_NUM_REGEX = Regex("""(?i)chapitre\s+([\d.]+)""")
         private val NON_NUMBER_REGEX = Regex("[^0-9.]+")
         private val CAPTCHA_SUCCESS_REGEX = Regex(""""success":\s*true""")
+        private val CAPTCHA_TOO_FAST_REGEX = Regex("""too_fast|Trop rapide""")
+        private val CAPTCHA_EXPIRED_REGEX = Regex("""expired|expir""")
         private val CAPTCHA_RATE_LIMIT_REGEX = Regex("""too_many_requests|Trop de tentatives""")
 
         /** The site refuses for a minute after a burst; its own message is the only clock we have. */
