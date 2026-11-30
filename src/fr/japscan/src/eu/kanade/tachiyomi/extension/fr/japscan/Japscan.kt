@@ -473,19 +473,20 @@ abstract class Japscan :
                 Log.d("JapscanReader", "http: the list matches the stated count, nothing dropped")
                 paths
             }
-            // An entry alone in its file type is the injected one, and that needs no confirmation:
-            // a chapter never changes a page's type. When the payload names another entry, the file
-            // type wins and the name is forgotten — it is wrong, or it has been reused.
-            lone != null && marked != lone -> {
+            // A chapter may hold a page of another file type — one did, a `.png` among `.jpg` —
+            // so the type only says where to look when the payload says nothing at all. The payload
+            // is what names the entry; a disagreement is worth a line, and the payload is followed.
+            marked != null && lone != null && lone != marked -> {
                 Log.w(
                     "JapscanReader",
-                    "http: the payload marks $marked but the entry alone in its type is $lone: " +
-                        "the file type wins, forgetting ${'$'}{preferences.getString(HONEYPOT_KEY, null)}",
+                    "http: the payload marks $marked where the lone type sits at $lone: " +
+                        "the payload wins, it names the entry",
                 )
-                preferences.edit().remove(HONEYPOT_KEY).remove(HONEYPOT_CANDIDATES).apply()
-                dropAt(paths, lone)
+                dropAt(paths, marked)
             }
-            lone != null -> {
+            // Nothing named by the payload, but one entry is alone in its type: that is the draw
+            // landing on a type the chapter does not use, which is the only free hint left.
+            marked == null && lone != null -> {
                 Log.d("JapscanReader", "http: dropped the entry alone in its type at ${lone + 1}")
                 dropAt(paths, lone)
             }
@@ -640,7 +641,7 @@ abstract class Japscan :
     private suspend fun readWorkerToken(html: String): String? {
         val scripts = SCRIPT_SOURCE.findAll(html).map { it.groupValues[1] }.distinct().take(2).toList()
         for (src in scripts) {
-            val url = if (src.startsWith("http")) src else baseUrl + src.removePrefix("/")
+            val url = if (src.startsWith("http")) src else "$baseUrl/" + src.removePrefix("/")
             preferences.getString(WORKER_TOKEN_PREFIX + url, null)?.let { return it }
             val body = httpCapture.script(url) ?: continue
             val token = WorkerToken.read(body) ?: continue
