@@ -185,9 +185,6 @@ internal class HttpCapture(
         }
     }.onFailure { Log.w("JapscanReader", "http: GET $url failed: ${it.message}") }.getOrNull()
 
-    /** The body of [url] as it is served, for the reader's own script. */
-    suspend fun script(url: String): String? = text(url)
-
     /**
      * Whether the CDN has the file at [path], or `null` when it would not say.
      *

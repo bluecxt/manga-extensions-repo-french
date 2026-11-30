@@ -73,10 +73,6 @@ abstract class Japscan :
     @Volatile
     private var currentChapter: String = ""
 
-    /** Token the site's reader sends with each image, read from the script of this build. */
-    @Volatile
-    private var workerToken: String? = null
-
     /** Fetches a page through a page of the site, for the addresses the CDN refuses. */
     private val imageBridge by lazy {
         ImageBridge(applicationContext, headers["User-Agent"], baseUrl)
@@ -433,7 +429,6 @@ abstract class Japscan :
             }
         }
 
-        if (workerToken == null) workerToken = readWorkerToken(html)
         val paths = payload.paths
         // The page publishes the chapter's length in its own page selector. Comparing it with the
         // list is what tells an entry of the payload that is not a page from a page the list is
@@ -631,37 +626,6 @@ abstract class Japscan :
         HttpCapture.CaptchaOutcome.Unavailable
     }
 
-    /**
-     * The image token of this build, read from the script the chapter page loads.
-     *
-     * Two scripts of the page carry a build hash, and only one of them is the reader; each is
-     * fetched once and the answer is kept by its address, so a new build — a new address — is read
-     * again without a constant ever pointing at a token that has moved on.
-     */
-    private suspend fun readWorkerToken(html: String): String? {
-        val scripts = SCRIPT_SOURCE.findAll(html).map { it.groupValues[1] }.distinct().take(2).toList()
-        for (src in scripts) {
-            val url = if (src.startsWith("http")) src else "$baseUrl/" + src.removePrefix("/")
-            preferences.getString(WORKER_TOKEN_PREFIX + url, null)?.let { return it }
-            val body = httpCapture.script(url) ?: continue
-            val token = WorkerToken.read(body) ?: continue
-            preferences.edit().putString(WORKER_TOKEN_PREFIX + url, token).apply()
-            Log.d("JapscanReader", "http: image token read from ${url.substringAfterLast('/')}")
-            return token
-        }
-        Log.w("JapscanReader", "http: no image token in the scripts of this page")
-        return null
-    }
-
-    /**
-     * Drops the one entry whose suffix no other entry of the chapter has.
-     *
-     * A chapter's pages are all the same file type — six loads of one chapter, thirty-three pages
-     * each, were `.jpg` every time. The entry that is not a page is written with a suffix drawn at
-     * random, so when it lands on a different one it is the only entry of its kind, and it is the
-     * only entry that ever is. That case is settled here, before anything is downloaded; the case
-     * where it lands on the same suffix is untouched, because nothing there tells them apart.
-     */
     private fun dropAt(paths: List<String>, index: Int): List<String> {
         Log.d(
             "JapscanReader",
@@ -829,9 +793,6 @@ abstract class Japscan :
             .header("Sec-Fetch-Dest", "image")
             .header("Sec-Fetch-Mode", "no-cors")
             .header("Sec-Fetch-Site", "same-site")
-            // The token the site's own reader sends with an image request. The image host answers
-            // Cloudflare's block page to a request without it, chapter by chapter.
-            .header("CF-Worker-Token", workerToken ?: WORKER_TOKEN)
             .build()
 
         val total = servedPageCount
@@ -1070,15 +1031,6 @@ abstract class Japscan :
          * the rule — the suffix check still applies, and the log says the two disagree.
          */
         private const val HONEYPOT_INDEX = "p461"
-
-        /** Fallback for the image token, for a build whose shape neither reader recognises. */
-        private const val WORKER_TOKEN = "odmZmta5r2P2Exz3"
-
-        /** Where a token read from a build's script is kept, by that script's address. */
-        private const val WORKER_TOKEN_PREFIX = "worker_token:"
-
-        /** `<script src="…/8fe1fd6b…js">`: the two scripts of a chapter page that carry a build hash. */
-        private val SCRIPT_SOURCE = Regex("""<script[^>]+src=["']([^"']*[0-9a-f]{32}\.js)["']""")
 
         /** Characters of the key that names the entry to drop, in every build seen. */
         private const val FOUR_CHAR = 4
