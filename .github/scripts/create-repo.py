@@ -5,6 +5,9 @@ import subprocess
 from pathlib import Path
 from zipfile import ZipFile
 
+import index_pb2
+from google.protobuf import json_format
+
 PACKAGE_NAME_REGEX = re.compile(r"package: name='([^']+)'")
 VERSION_CODE_REGEX = re.compile(r"versionCode='([^']+)'")
 VERSION_NAME_REGEX = re.compile(r"versionName='([^']+)'")
@@ -25,6 +28,7 @@ if "ANDROID_HOME" in os.environ:
             aapt_cmd = str(tool_dirs[-1] / "aapt")
 
 REPO_DIR = Path("repo")
+REPO_RAW_BASE_URL = "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo"
 REPO_APK_DIR = REPO_DIR / "apk"
 REPO_ICON_DIR = REPO_DIR / "icon"
 REPO_ICON_DIR.mkdir(parents=True, exist_ok=True)
@@ -148,3 +152,63 @@ with REPO_DIR.joinpath("index.min.json").open("w", encoding="utf-8") as index_fi
     json.dump(index_min_data, index_file, ensure_ascii=False, separators=(",", ":"))
 
 print(f"Successfully generated index.min.json with {len(index_min_data)} extensions.")
+
+# The protobuf-shaped index the newer stores read: repo metadata, then every extension with
+# absolute URLs for its APK and icon. index.min.json stays the legacy array for older apps.
+meta = {}
+repo_json = REPO_DIR / "repo.json"
+if repo_json.exists():
+    try:
+        meta = json.loads(repo_json.read_text(encoding="utf-8")).get("meta", {})
+    except Exception as e:
+        print(f"Warning: Failed to read repo.json: {e}")
+
+protobuf_extensions = []
+for entry in index_min_data:
+    content_warning = (
+        index_pb2.CONTENT_WARNING_NSFW if entry["nsfw"] else index_pb2.CONTENT_WARNING_SAFE
+    )
+    protobuf_extensions.append(
+        index_pb2.Extension(
+            name=entry["name"],
+            packageName=entry["pkg"],
+            resources=index_pb2.Resources(
+                apkUrl=f"{REPO_RAW_BASE_URL}/apk/{entry['apk']}",
+                iconUrl=f"{REPO_RAW_BASE_URL}/icon/{entry['pkg']}.png",
+            ),
+            extensionLib=entry["version"].rsplit(".", 1)[0],
+            versionCode=entry["code"],
+            versionName=entry["version"],
+            contentWarning=content_warning,
+            sources=[
+                index_pb2.Source(
+                    id=int(source["id"] or 0),
+                    name=source["name"],
+                    language=source["lang"] or entry["lang"],
+                    homeUrl=source["baseUrl"],
+                )
+                for source in entry["sources"]
+            ],
+        )
+    )
+
+index = index_pb2.Index(
+    name=meta.get("name", "Extensions"),
+    badgeLabel=meta.get("shortName", ""),
+    signingKey=meta.get("signingKeyFingerprint", ""),
+    contact=index_pb2.Contact(website=meta.get("website", "")),
+    extensionList=index_pb2.ExtensionList(extensions=protobuf_extensions),
+)
+if meta.get("iconUrl"):
+    index.iconUrl = meta["iconUrl"]
+
+with REPO_DIR.joinpath("index.json").open("w", encoding="utf-8") as index_file:
+    index_file.write(
+        json_format.MessageToJson(
+            index,
+            always_print_fields_with_no_presence=False,
+            preserving_proto_field_name=True,
+        )
+    )
+
+print(f"Successfully generated index.json (protobuf schema) with {len(protobuf_extensions)} extensions.")

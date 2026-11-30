@@ -21,6 +21,7 @@ concurrency:
 
 env:
   CI_CHUNK_SIZE: 20
+  CI_MAX_CHUNKS: 19
   IS_PR_CHECK: false
 
 jobs:
@@ -150,31 +151,34 @@ jobs:
           fi
           rm -rf temp_repo
 
-      - name: Create repo artifacts
+      - name: Collect built APKs
         run: |
           python ./.github/scripts/move-built-apks.py
-          
-          # Create index directly from built APKs and keiyoushi metadata
-          python ./.github/scripts/create-repo.py
-          
+
           # Copy repository icon
           cp repo_logo.png repo/icon.png
-          
-          # Create repo.json for Komikku compatibility
+
+      - name: Create repo.json
+        run: |
+          # Repository metadata, read back by create-repo.py to fill the index header
           SAMPLE_APK=$(find repo/apk -name "*.apk" | head -n 1)
-          if [ -n "$SAMPLE_APK" ]; then
-            FINGERPRINT=$(keytool -printcert -jarfile "$SAMPLE_APK" | grep "SHA256:" | head -n 1 | awk -F': ' '{print $2}' | sed 's/://g' | tr '[:upper:]' '[:lower:]')
-            if [ -z "$FINGERPRINT" ]; then
-              echo "ERROR: Failed to extract signing key fingerprint from $SAMPLE_APK!"
-              exit 1
-            fi
-            REPO_ICON_URL="https://raw.githubusercontent.com/${{ github.repository }}/repo/icon.png"
-            echo "{\"meta\":{\"name\":\"bluecxt French Extensions\",\"shortName\":\"BCXT-FR\",\"website\":\"https://github.com/${{ github.repository }}\",\"signingKeyFingerprint\":\"$FINGERPRINT\",\"iconUrl\":\"$REPO_ICON_URL\"}}" > repo/repo.json
-            echo "Successfully generated repo.json with fingerprint: $FINGERPRINT"
-          else
+          if [ -z "$SAMPLE_APK" ]; then
             echo "ERROR: No APK found to extract fingerprint!"
             exit 1
           fi
+          FINGERPRINT=$(keytool -printcert -jarfile "$SAMPLE_APK" | grep "SHA256:" | head -n 1 | awk -F': ' '{print $2}' | sed 's/://g' | tr '[:upper:]' '[:lower:]')
+          if [ -z "$FINGERPRINT" ]; then
+            echo "ERROR: Failed to extract signing key fingerprint from $SAMPLE_APK!"
+            exit 1
+          fi
+          REPO_ICON_URL="https://raw.githubusercontent.com/${{ github.repository }}/repo/icon.png"
+          echo "{\"meta\":{\"name\":\"bluecxt French Extensions\",\"shortName\":\"BCXT-FR\",\"website\":\"https://github.com/${{ github.repository }}\",\"signingKeyFingerprint\":\"$FINGERPRINT\",\"iconUrl\":\"$REPO_ICON_URL\"}}" > repo/repo.json
+          echo "Successfully generated repo.json with fingerprint: $FINGERPRINT"
+
+      - name: Create indexes
+        run: |
+          python -m pip install --user --upgrade protobuf
+          python ./.github/scripts/create-repo.py
 
       - name: Deploy to repo branch
         uses: JamesIves/github-pages-deploy-action@v4
