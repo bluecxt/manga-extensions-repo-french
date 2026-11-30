@@ -172,8 +172,13 @@ internal class HttpCapture(
         /** How many fresh puzzles one chapter is worth: each one costs a request and a validation. */
         const val CAPTCHA_ROUNDS = 3
 
-        /** The wait the site wants between serving the strips and being answered. */
-        val TOO_FAST_PAUSE = 2.seconds
+        /**
+         * The wait the site wants between serving the strips and being answered.
+         *
+         * Every validation counts against a minute-long budget, so waiting longer than the strict
+         * minimum is what keeps a chapter to one attempt instead of three.
+         */
+        val TOO_FAST_PAUSE = 3.seconds
 
         const val SPOOL_BUFFER = 64 * 1024
         val CACHE_BUSTER = java.util.Random()

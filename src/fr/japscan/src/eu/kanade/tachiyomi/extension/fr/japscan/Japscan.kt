@@ -45,6 +45,7 @@ import org.jsoup.nodes.Element
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -108,7 +109,7 @@ abstract class Japscan :
         // a page needs — retries, a blank answer, a line in the log — is decided in one function.
         addInterceptor(::interceptPage)
         addInterceptor { chain -> CookieSync.intercept(chain) }
-        rateLimit(permits = CDN_PERMITS, period = 1.seconds) { it.host.endsWith(SITE_DOMAIN) }
+        rateLimit(permits = FAST_CONCURRENCY, period = 1.seconds) { it.host.endsWith(SITE_DOMAIN) }
         rateLimit(1, 2.seconds)
     }
 
@@ -341,6 +342,13 @@ abstract class Japscan :
                 throw Exception(GATE_HINT)
             }
             else -> {
+                // The site refuses validations for a minute once its budget is spent, and saying so
+                // is the difference between "wait a moment" and "this chapter is broken".
+                val wait = (captchaBlockedUntil - System.currentTimeMillis()) / 1000
+                if (wait > 0) {
+                    Log.w("JapscanReader", "http: captcha rate-limited for ${wait}s: $chapterUrl")
+                    throw Exception("Japscan limite les tentatives : réessaie dans ${wait}s")
+                }
                 Log.w("JapscanReader", "http: the chapter could not be read: $chapterUrl")
                 throw Exception("Impossible de lire ce chapitre (voir le journal JapscanReader)")
             }
@@ -438,7 +446,7 @@ abstract class Japscan :
         // The check is what tells a page from an entry that is not one, and it is also what records
         // it: while the recording is on, every chapter is checked so the file has the answer for the
         // chapters whose length already matched.
-        val entries = if (!PageLog.ENABLED && stated != null && stated == paths.size) {
+        val entries = if (stated != null && stated == paths.size) {
             Log.d("JapscanReader", "http: the site states $stated pages, the list matches: not checked")
             paths.map { PageLog.Entry(it, served = true) }
         } else {
@@ -712,35 +720,60 @@ abstract class Japscan :
     private suspend fun servedOnly(paths: List<String>): List<PageLog.Entry> = coroutineScope {
         val buster = cacheBuster()
         val gate = Semaphore(PROBE_CONCURRENCY)
+        // A refusal is not an absence. The CDN answers 403 when it does not want to be asked — too
+        // many at once, a block, a bad minute — and only 404 means the object is not there. Both were
+        // read as "not a page" once, which emptied a whole chapter.
+        val refused = AtomicInteger()
         val kept = paths.map { path ->
             async(Dispatchers.IO) {
                 gate.withPermit {
-                    val url = httpCapture.url(path, buster)
-                    val request = Request.Builder()
-                        .url(url)
-                        .headers(headers)
-                        .header("Range", "bytes=0-0")
-                        .build()
-                    runCatchingCancellable {
-                        client.newCall(request).execute().use { response ->
-                            if (response.code == 404 || response.code == 403) {
-                                Log.d(
-                                    "JapscanReader",
-                                    "http: not a page (${response.code}): ${path.substringAfterLast('/')}",
-                                )
-                                PageLog.Entry(path, served = false)
-                            } else {
-                                PageLog.Entry(path, served = true)
-                            }
-                        }
-                    }.getOrElse { PageLog.Entry(path, served = true) }
+                    // Once the CDN has refused a few times it is going to keep refusing: the rest of
+                    // the list is taken as it is rather than asked about, because a chapter whose
+                    // pages were never told apart must still be readable.
+                    if (refused.get() >= PROBE_REFUSALS_BEFORE_BACKING_OFF) {
+                        return@withPermit PageLog.Entry(path, served = true)
+                    }
+                    probe(path, buster, refused)
                 }
             }
         }.awaitAll()
         kept.also {
             val served = it.count { entry -> entry.served }
             if (served != paths.size) Log.d("JapscanReader", "http: ${paths.size} entries, $served pages")
+            if (refused.get() >= PROBE_REFUSALS_BEFORE_BACKING_OFF) {
+                Log.w("JapscanReader", "http: the CDN refused the check, keeping every entry")
+            }
         }
+    }
+
+    /**
+     * Asks the CDN whether one entry is a page.
+     *
+     * `HEAD` rather than a ranged `GET`: the question is only whether the object exists, and a
+     * method that carries no body is the one least likely to be refused. A refusal is counted and
+     * the entry is kept — the list is never shortened on a refusal, only on a 404.
+     */
+    private fun probe(path: String, buster: String, refused: AtomicInteger): PageLog.Entry {
+        val request = Request.Builder()
+            .url(httpCapture.url(path, buster))
+            .headers(headers)
+            .head()
+            .build()
+        return runCatchingCancellable {
+            client.newCall(request).execute().use { response ->
+                when {
+                    response.code == 404 -> {
+                        Log.d("JapscanReader", "http: not a page (404): ${path.substringAfterLast('/')}")
+                        PageLog.Entry(path, served = false)
+                    }
+                    response.code == 403 || response.code == 429 || response.code >= 500 -> {
+                        refused.incrementAndGet()
+                        PageLog.Entry(path, served = true)
+                    }
+                    else -> PageLog.Entry(path, served = true)
+                }
+            }
+        }.getOrElse { PageLog.Entry(path, served = true) }
     }
 
     /** A per-request token the CDN uses to keep its own cache out of the way. */
@@ -826,16 +859,11 @@ abstract class Japscan :
         private const val CDN_HOST = "c4.japscan.foo"
         private const val CDN_URL = "https://$CDN_HOST"
 
-        /**
-         * Requests the CDN accepts per second.
-         *
-         * Reading asks for one page at a time; checking a chapter asks about all of them at once, a
-         * kilobyte each, and at the reader's own pace that check would cost more than the chapter.
-         */
-        private const val CDN_PERMITS = 24
+        /** Pages checked at once: half the parallelism the site's own reader uses. */
+        private const val PROBE_CONCURRENCY = 4
 
-        /** Pages checked at once: the burst the site's own reader produces, no more. */
-        private const val PROBE_CONCURRENCY = 8
+        /** Refusals after which the check gives up and the list is served as it is. */
+        private const val PROBE_REFUSALS_BEFORE_BACKING_OFF = 3
 
         /** Requests the client may hold open at once against the site. */
         private const val FAST_CONCURRENCY = 8
