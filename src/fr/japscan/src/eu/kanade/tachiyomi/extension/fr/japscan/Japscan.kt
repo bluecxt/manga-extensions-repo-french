@@ -441,6 +441,16 @@ abstract class Japscan :
             .sortedByDescending { it.value }
             .joinToString(" ") { "${it.key}×${it.value}" }
         Log.d("JapscanReader", "http: page addresses: $bySuffix")
+        // `sn` and `sc` sit beside the list and are never used by this source, because what they
+        // mean is not written anywhere. They are logged with the length they accompany: if `sn`
+        // follows the chapter's length, or marks the entry that is not a page, the log says which.
+        page?.let {
+            Log.d(
+                "JapscanReader",
+                "http: config s=${it.offset} sn=${it.serial ?: "-"} sc=${it.checksum ?: "-"}, " +
+                    "${paths.size} entries",
+            )
+        }
 
         // The list is served as it was decrypted. Asking the CDN about every page first is what the
         // site refuses — a refusal that arrives as a 403 and, read as an absence, once emptied a

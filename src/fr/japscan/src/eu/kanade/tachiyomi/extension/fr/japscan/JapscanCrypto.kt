@@ -14,6 +14,9 @@ import org.json.JSONObject
  * @property offset Characters to drop from the front of the ciphertext before decoding.
  * @property payload The ciphertext itself.
  * @property indicator The base64 JSON key the page list is stored under.
+ * @property serial A number the page carries next to the list, `sn`.
+ * @property checksum A second number, `sc`. Both are only read to be logged: the site's own reader
+ * is the only thing that knows what they mean, and the list they sit beside is one entry too long.
  */
 internal data class ReaderPage(
     val tagName: String,
@@ -22,6 +25,8 @@ internal data class ReaderPage(
     val offset: Int,
     val payload: String,
     val indicator: String,
+    val serial: Int? = null,
+    val checksum: Long? = null,
 )
 
 /**
@@ -111,6 +116,8 @@ internal object JapscanCrypto {
             offset = config.optInt("s", 0).coerceAtLeast(0),
             payload = attribute(markup, "data-$payloadAttribute"),
             indicator = attribute(markup, "data-$indicatorAttribute"),
+            serial = config.optString("sn").toIntOrNull(),
+            checksum = config.optString("sc").toLongOrNull(),
         )
     }
 
