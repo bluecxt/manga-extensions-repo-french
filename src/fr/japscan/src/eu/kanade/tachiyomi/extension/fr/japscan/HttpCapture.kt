@@ -65,11 +65,14 @@ internal class HttpCapture(
     /**
      * Fetches the chapter markup, clearing the captcha when the site asks for one.
      *
-     * @param solveCaptcha Called with the served HTML; returns what the site answered, which decides
-     * whether the answer is worth another try.
+     * @param solveCaptcha Called with the served HTML and the number of the attempt; returns what the
+     * site answered, which decides whether the answer is worth another try.
      * @return The markup of the real chapter page, or why there is none.
      */
-    suspend fun chapterHtml(chapterUrl: String, solveCaptcha: suspend (String) -> CaptchaOutcome): Markup {
+    suspend fun chapterHtml(
+        chapterUrl: String,
+        solveCaptcha: suspend (String, Int) -> CaptchaOutcome,
+    ): Markup {
         val first = runCatchingCancellable { text(chapterUrl) }
         var html = first.getOrNull() ?: return failed(first.exceptionOrNull())
         // The page that carries the captcha also states the chapter's length, and it is this one
@@ -82,7 +85,7 @@ internal class HttpCapture(
         while (!hasPage(html) && rounds < CAPTCHA_ROUNDS) {
             rounds++
             dump(html, "captcha-$rounds")
-            val outcome = solveCaptcha(html)
+            val outcome = solveCaptcha(html, rounds - 1)
             Log.d("JapscanReader", "http: captcha round $rounds: $outcome")
             when (outcome) {
                 // The site answered a puzzle it had just served: it wants a slower reader, and the

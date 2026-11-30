@@ -26,6 +26,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
@@ -367,7 +368,9 @@ abstract class Japscan :
         // Cloudflare's interceptor can spend thirty seconds before giving up, and the page fetch
         // below is the path that actually works: wait a short while for the markup and move on.
         val markup = withTimeoutOrNull(HTTP_MARKUP_TIMEOUT) {
-            httpCapture.chapterHtml(chapterUrl) { solveChallengeFromHtml(it, chapterUrl) }
+            httpCapture.chapterHtml(chapterUrl) { html, attempt ->
+                solveChallengeFromHtml(html, chapterUrl, attempt)
+            }
         }
         // The count the site stated for this chapter, when it stated one. It is what can make the
         // check below unnecessary — and it is free, since it comes with a page already fetched.
@@ -490,7 +493,11 @@ abstract class Japscan :
      * Solves the strip-ordering captcha from any page HTML: the copy the HTTP client got, or the one
      * the WebView fetched for itself when the captcha is only shown to a real browser.
      */
-    private suspend fun solveChallengeFromHtml(pageHtml: String, chapterUrl: String): HttpCapture.CaptchaOutcome {
+    private suspend fun solveChallengeFromHtml(
+        pageHtml: String,
+        chapterUrl: String,
+        attempt: Int = 0,
+    ): HttpCapture.CaptchaOutcome {
         val stripsContent = STRIPS_ARRAY_REGEX.find(pageHtml)?.groupValues?.get(1).orEmpty()
         val token = TOKEN_REGEX.find(pageHtml)?.groupValues?.get(1) ?: run {
             Log.w("JapscanReader", "captcha: no token in ${pageHtml.length} chars of page")
@@ -530,7 +537,9 @@ abstract class Japscan :
         // The scoring is a heuristic, and the site takes one answer per token: the best candidate is
         // submitted, and a refusal means the token is spent — another candidate would be answered
         // `expired`, which is what kept this failing. What the refusal was decides the next move.
-        val answer = answers.first()
+        // The scoring is a heuristic, and a refused answer kills its token: each round submits a
+        // different order on a fresh one, so three rounds try three orders instead of the same one.
+        val answer = answers[attempt % answers.size]
         Log.d("JapscanReader", "captcha: ordered $answer")
         val outcome = runCatching {
             val multipartBody = MultipartBody.Builder()
@@ -733,7 +742,11 @@ abstract class Japscan :
                     if (refused.get() >= PROBE_REFUSALS_BEFORE_BACKING_OFF) {
                         return@withPermit PageLog.Entry(path, served = true)
                     }
-                    probe(path, buster, refused)
+                    val result = probe(path, buster, refused)
+                    // Asking about a chapter's pages is not reading it: the pause keeps the shape of
+                    // the traffic well under the site's own reader.
+                    delay(PROBE_PAUSE_MS)
+                    result
                 }
             }
         }.awaitAll()
@@ -749,15 +762,15 @@ abstract class Japscan :
     /**
      * Asks the CDN whether one entry is a page.
      *
-     * `HEAD` rather than a ranged `GET`: the question is only whether the object exists, and a
-     * method that carries no body is the one least likely to be refused. A refusal is counted and
-     * the entry is kept — the list is never shortened on a refusal, only on a 404.
+     * A ranged `GET`, one byte: the question is only whether the object exists. `HEAD` would be
+     * cheaper still, and the CDN refuses it outright — the answer was 403 for every page. A refusal
+     * is counted and the entry is kept: the list is never shortened on one, only on a 404.
      */
     private fun probe(path: String, buster: String, refused: AtomicInteger): PageLog.Entry {
         val request = Request.Builder()
             .url(httpCapture.url(path, buster))
             .headers(headers)
-            .head()
+            .header("Range", "bytes=0-0")
             .build()
         return runCatchingCancellable {
             client.newCall(request).execute().use { response ->
@@ -860,7 +873,10 @@ abstract class Japscan :
         private const val CDN_URL = "https://$CDN_HOST"
 
         /** Pages checked at once: half the parallelism the site's own reader uses. */
-        private const val PROBE_CONCURRENCY = 4
+        private const val PROBE_CONCURRENCY = 3
+
+        /** The pause between two questions, so a chapter does not look like a burst. */
+        private const val PROBE_PAUSE_MS = 150L
 
         /** Refusals after which the check gives up and the list is served as it is. */
         private const val PROBE_REFUSALS_BEFORE_BACKING_OFF = 3
