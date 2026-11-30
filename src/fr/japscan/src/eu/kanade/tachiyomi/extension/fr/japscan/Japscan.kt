@@ -631,7 +631,7 @@ abstract class Japscan :
             response = chain.proceed(retried)
         }
         if (PAGE_TRACE) tracePage(number, total, request.url.encodedPath, response)
-        if (response.code != 200 && response.code != 206) {
+        if (!response.isSuccessful) {
             // Anything that is not an image is worth saying out loud: a page the CDN refuses is the
             // one failure the reader shows and the log used to hide.
             Log.w(
