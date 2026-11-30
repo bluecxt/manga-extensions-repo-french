@@ -985,23 +985,17 @@ abstract class Japscan :
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CachedChapterPages>): Boolean = size > PAGE_LIST_CACHE_SIZE
     }
 
-    /** Returns the cached page files for [chapterUrl], dropping the entry when stale or gone. */
-    private fun cachedPageList(chapterUrl: String): List<String>? = synchronized(pageListCache) {
-        val entry = pageListCache[chapterUrl] ?: return null
-        val expired = System.currentTimeMillis() - entry.savedAt > PAGE_LIST_CACHE_TTL_MS
-        val missing = entry.paths.any { !File(it).exists() }
-        if (expired || missing) {
-            pageListCache.remove(chapterUrl)
-            return null
-        }
-        entry.paths
-    }
+    /**
+     * The page list of a chapter, or `null` when there is none to reuse.
+     *
+     * A capture is being kept across opens while the reader is being studied, and that capture is
+     * exactly what is being tested: a chapter served from the cache shows the list of a run that may
+     * have been wrong, and there is then no way to tell a real fix from a stale file.
+     */
+    private fun cachedPageList(chapterUrl: String): List<String>? = null
 
-    /** Stores [paths] for [chapterUrl], evicting the least recently used chapter. */
-    private fun rememberPageList(chapterUrl: String, paths: List<String>) = synchronized(pageListCache) {
-        pageListCache[chapterUrl] = CachedChapterPages(paths, System.currentTimeMillis())
-        Log.d("JapscanReader", "page list cached for $chapterUrl (${paths.size} pages)")
-    }
+    /** Nothing is remembered while the cache is off, so the next open captures again. */
+    private fun rememberPageList(chapterUrl: String, paths: List<String>) = Unit
 
     // The sweep only reclaims day-old spool files, so running it on every chapter open is pure
     // directory churn.
