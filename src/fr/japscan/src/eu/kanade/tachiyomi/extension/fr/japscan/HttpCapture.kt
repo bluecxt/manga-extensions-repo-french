@@ -1,10 +1,10 @@
 package eu.kanade.tachiyomi.extension.fr.japscan
 
 import android.util.Log
-import keiyoushi.network.Fetch
 import keiyoushi.network.get
 import okhttp3.Headers
 import okhttp3.OkHttpClient
+import okhttp3.Request
 import java.io.File
 
 /**
@@ -149,10 +149,39 @@ internal class HttpCapture(
         }
     }
 
+    /**
+     * The body of [url], read as it arrives instead of all at once.
+     *
+     * Cloudflare does not refuse a challenger, it stops answering it: the request then sits until
+     * the budget runs out, which is a quarter of a minute spent to say "blocked". The page it serves
+     * while it guards a site says so in its first bytes — its title — so the read stops the moment
+     * that title is in hand. A page of the site is recognised the same way, by the closing tag.
+     */
     private suspend fun text(url: String): String? = runCatchingCancellable {
-        client.get(url, headers, Fetch.NONE, ensureSuccess = false).use { response ->
-            Log.d("JapscanReader", "http: GET ${response.code} ${response.body.contentLength()}B ${response.request.url}")
-            if (response.isSuccessful) response.body.string() else null
+        val request = Request.Builder().url(url).headers(headers).build()
+        client.newCall(request).execute().use { response ->
+            Log.d("JapscanReader", "http: GET ${response.code} ${response.body.contentLength()}B ${request.url}")
+            if (!response.isSuccessful) return@use null
+
+            val source = response.body.source()
+            val buffer = okio.Buffer()
+            val text = StringBuilder()
+            val deadline = System.currentTimeMillis() + BODY_BUDGET_MS
+            while (true) {
+                val read = source.read(buffer, CHUNK_SIZE)
+                if (read == -1L) break
+                text.append(buffer.readUtf8())
+                if (JapscanCrypto.isGate(text.toString())) {
+                    Log.w("JapscanReader", "http: the gate announced itself after ${text.length} chars")
+                    break
+                }
+                if (text.endsWith(DOCUMENT_END)) break
+                if (System.currentTimeMillis() > deadline) {
+                    Log.w("JapscanReader", "http: body budget spent after ${text.length} chars")
+                    break
+                }
+            }
+            text.toString().takeIf { it.isNotEmpty() }
         }
     }.onFailure { Log.w("JapscanReader", "http: GET $url failed: ${it.message}") }.getOrNull()
 
@@ -169,6 +198,15 @@ internal class HttpCapture(
     private companion object {
         /** How many fresh puzzles one chapter is worth: each one costs a request and a validation. */
         const val CAPTCHA_ROUNDS = 3
+
+        /** How long a body may take to arrive before what came is taken as the answer. */
+        const val BODY_BUDGET_MS = 5_000L
+
+        /** Read size: big enough that a small page is one read, small enough to react quickly. */
+        const val CHUNK_SIZE = 8L * 1024
+
+        /** The end of a document the site served whole. */
+        const val DOCUMENT_END = "</html>"
 
         const val SPOOL_BUFFER = 64 * 1024
         val CACHE_BUSTER = java.util.Random()
