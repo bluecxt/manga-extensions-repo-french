@@ -129,7 +129,13 @@ internal object JapscanCrypto {
      * @return The CDN paths as published, or `null` when the alphabet does not belong to this build
      * (the decoded bytes then stop being JSON) or the payload is truncated.
      */
-    fun decrypt(page: ReaderPage, alphabet: String): List<String>? {
+    // A decrypted payload: the addresses, and the numbers the payload carries beside them. One of
+    // those numbers is the position of the entry that is not a page, counted from zero; it sits
+    // under a name that belongs to the site's build — `p461` today, `p4c8` for the advertisement slot
+    // before it — so the name is a constant of the build, not of the format.
+    data class Payload(val paths: List<String>, val numbers: Map<String, Int>)
+
+    fun decrypt(page: ReaderPage, alphabet: String): Payload? {
         val json = rawJson(page, alphabet) ?: return null
         val body = runCatching { JSONObject(json) }.getOrNull() ?: return null
 
@@ -165,7 +171,13 @@ internal object JapscanCrypto {
             if (path.isBlank()) continue
             paths += path
         }
-        return paths.takeIf { it.isNotEmpty() }
+        val numbers = buildMap {
+            body.keys().forEach { name ->
+                val value = body.opt(name)
+                if (value is Number) put(name, value.toInt())
+            }
+        }
+        return Payload(paths, numbers).takeIf { paths.isNotEmpty() }
     }
 
     /** The decrypted JSON document, for diagnostics; `null` when the alphabet does not fit. */

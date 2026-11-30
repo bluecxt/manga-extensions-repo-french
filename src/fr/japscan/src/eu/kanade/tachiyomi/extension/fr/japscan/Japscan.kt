@@ -414,21 +414,22 @@ abstract class Japscan :
             }
         }
 
-        var paths = JapscanCrypto.decrypt(page, table)
-        if (paths == null) {
+        var payload = JapscanCrypto.decrypt(page, table)
+        if (payload == null) {
             // One alphabet fits one build: a stale one is dropped, captured again from the page and
             // retried once. It is the only state this source keeps about the site.
             preferences.edit().remove(TABLE_PREFIX + ALPHABET_KEY).apply()
             Log.w("JapscanReader", "http: decryption failed, capturing the alphabet again")
             val relearned = learnTable(chapterUrl)
-            paths = relearned?.let { JapscanCrypto.decrypt(page, it) }
-            if (paths == null) {
+            payload = relearned?.let { JapscanCrypto.decrypt(page, it) }
+            if (payload == null) {
                 preferences.edit().remove(TABLE_PREFIX + ALPHABET_KEY).apply()
                 Log.w("JapscanReader", "http: decryption still failed, giving up")
                 return FastPages.Failed
             }
         }
 
+        val paths = payload.paths
         // The page publishes the chapter's length in its own page selector. Comparing it with the
         // list is what tells an entry of the payload that is not a page from a page the list is
         // missing, without guessing from the address.
@@ -465,7 +466,11 @@ abstract class Japscan :
         // The list as served, kept whole: it is not the same from one load to the next, and two
         // loads of one chapter compared are what name the entry that is not a page.
         PageLog.chapter(applicationContext, chapterUrl, stated, paths)
-        val pages = withoutOddSuffix(paths)
+        // The payload names the entry that is not a page, counted from zero. That name belongs to
+        // the build — `p461` today, `p4c8` for the advertisement slot before it — so a name that no
+        // longer matches costs the rule, not the chapter: the suffix is then the only hint left.
+        val marked = payload.numbers[HONEYPOT_INDEX].takeIf { it != null && it in paths.indices }
+        val pages = withoutMarkedEntry(paths, marked)
 
         // Nothing is downloaded here. The pages are ordinary files on the CDN and the reader fetches
         // the one it displays, so the list is the whole cost of opening a chapter — the images are
@@ -610,19 +615,48 @@ abstract class Japscan :
      * only entry that ever is. That case is settled here, before anything is downloaded; the case
      * where it lands on the same suffix is untouched, because nothing there tells them apart.
      */
-    private fun withoutOddSuffix(paths: List<String>): List<String> {
-        if (paths.size < 3) return paths
-        val bySuffix = paths.groupBy { it.substringAfterLast('/').substringAfterLast('.', "") }
-        if (bySuffix.size != 2) return paths
-        val odd = bySuffix.entries.firstOrNull { it.value.size == 1 } ?: return paths
-        val dropped = odd.value.single()
-        val position = paths.indexOf(dropped) + 1
+    private fun withoutMarkedEntry(paths: List<String>, marked: Int?): List<String> {
+        if (marked != null) {
+            val dropped = paths[marked]
+            // The two rules must agree: the payload says which entry it is, the suffix says which
+            // one stands out. A disagreement is worth a line, because it is how a changed build is
+            // noticed before it costs a page.
+            val odd = oddSuffixIndex(paths)
+            if (odd != null && odd != marked) {
+                Log.w(
+                    "JapscanReader",
+                    "http: the payload marks $marked but the suffix marks $odd: payload wins",
+                )
+            }
+            Log.d(
+                "JapscanReader",
+                "http: dropped the entry the payload marks " +
+                    "(${dropped.substringAfterLast('/')} at ${marked + 1}, ${paths.size - 1} pages kept)",
+            )
+            return paths.filterIndexed { index, _ -> index != marked }
+        }
+        val odd = oddSuffixIndex(paths) ?: return paths
+        val dropped = paths[odd]
         Log.d(
             "JapscanReader",
-            "http: dropped the only .${odd.key} among .${bySuffix.keys.first { it != odd.key }} " +
-                "(${dropped.substringAfterLast('/')} at $position, ${paths.size - 1} pages kept)",
+            "http: dropped the only odd suffix (${dropped.substringAfterLast('/')} at ${odd + 1}, " +
+                "${paths.size - 1} pages kept)",
         )
-        return paths.filterNot { it == dropped }
+        return paths.filterIndexed { index, _ -> index != odd }
+    }
+
+    /**
+     * The one entry whose suffix no other entry of the chapter has, or `null`.
+     *
+     * A chapter's pages are all the same file type, so an entry that is alone in its own is the one
+     * the site injected — when the injection landed on a suffix the chapter does not use.
+     */
+    private fun oddSuffixIndex(paths: List<String>): Int? {
+        if (paths.size < 3) return null
+        val bySuffix = paths.groupBy { it.substringAfterLast('/').substringAfterLast('.', "") }
+        if (bySuffix.size != 2) return null
+        val odd = bySuffix.entries.firstOrNull { it.value.size == 1 } ?: return null
+        return paths.indexOf(odd.value.single()).takeIf { it >= 0 }
     }
 
     /**
@@ -896,6 +930,15 @@ abstract class Japscan :
          * because nothing in the source answered it.
          */
         private const val PAGE_TRACE = false
+
+        /**
+         * Name the payload gives the position of the entry that is not a page, counted from zero.
+         *
+         * It belongs to the site's build, like the tag and the attributes: `p461` carries it today
+         * and `p4c8` carried the advertisement slot before it. A build that renames it only costs
+         * the rule — the suffix check still applies, and the log says the two disagree.
+         */
+        private const val HONEYPOT_INDEX = "p461"
 
         /** Per-open tokens for the CDN's own cache, which remembers a 403 per path. */
         private val CACHE_BUSTER = java.util.Random()
