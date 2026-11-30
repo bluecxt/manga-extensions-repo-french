@@ -631,6 +631,15 @@ abstract class Japscan :
             response = chain.proceed(retried)
         }
         if (PAGE_TRACE) tracePage(number, total, request.url.encodedPath, response)
+        if (response.code != 200 && response.code != 206) {
+            // Anything that is not an image is worth saying out loud: a page the CDN refuses is the
+            // one failure the reader shows and the log used to hide.
+            Log.w(
+                "JapscanReader",
+                "http: page $number/$total answered ${response.code} " +
+                    "(${request.url.encodedPath.substringAfterLast('/')}, ${request.url.encodedQuery})",
+            )
+        }
         if (response.code != 404) return response
 
         Log.w(
@@ -799,10 +808,10 @@ abstract class Japscan :
         /**
          * Logs every page request with its headers.
          *
-         * Off: the list is checked before the reader sees it, so a page that fails is already
-         * explained by the line that dropped it. Worth turning on when a chapter misbehaves.
+         * On while the CDN refuses pages while they are read: without it a refusal leaves no trace,
+         * because nothing in the source answered it.
          */
-        private const val PAGE_TRACE = false
+        private const val PAGE_TRACE = true
 
         /** Per-open tokens for the CDN's own cache, which remembers a 403 per path. */
         private val CACHE_BUSTER = java.util.Random()
