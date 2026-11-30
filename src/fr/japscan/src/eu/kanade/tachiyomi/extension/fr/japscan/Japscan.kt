@@ -801,6 +801,9 @@ abstract class Japscan :
             .header("Sec-Fetch-Dest", "image")
             .header("Sec-Fetch-Mode", "no-cors")
             .header("Sec-Fetch-Site", "same-site")
+            // The token the site's own reader sends with an image request. The image host answers
+            // Cloudflare's block page to a request without it, chapter by chapter.
+            .header("CF-Worker-Token", WORKER_TOKEN)
             .build()
 
         val total = servedPageCount
@@ -1039,6 +1042,9 @@ abstract class Japscan :
          * the rule — the suffix check still applies, and the log says the two disagree.
          */
         private const val HONEYPOT_INDEX = "p461"
+
+        /** Token the site's reader sends with each image; it lives in the build, not in the page. */
+        private const val WORKER_TOKEN = "a8f3d2e1b9c4f7a2"
 
         /** Characters of the key that names the entry to drop, in every build seen. */
         private const val FOUR_CHAR = 4
