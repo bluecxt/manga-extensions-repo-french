@@ -769,9 +769,9 @@ abstract class Japscan :
      */
     private fun interceptPage(chain: Interceptor.Chain): Response {
         val request = chain.request()
-        // Pages are the only requests of this source that go to the CDN; the site answers on its own
-        // host. The marker is the address, so nothing about it can be lost on the way.
-        if (request.url.host != CDN_HOST) return chain.proceed(request)
+        // A page is recognised by its address, not by the host that serves it: the paths of a chapter
+        // are the only ones this source hands out, whichever `c1.`-to-`c9.` host the site is using
+        // today. A request for anything else is left alone.
         val number = pageNumber(request.url.encodedPath) ?: return chain.proceed(request)
 
         // The image host answers its 403 page to a request that does not say where it comes from:
