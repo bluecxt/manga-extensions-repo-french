@@ -717,7 +717,7 @@ abstract class Japscan :
         // what would hide a broken rule for months.
         val detail = numbers.entries.joinToString(" ") { "${it.key}=${it.value}" }
         val message = "Japscan: the four-char rule left ${fourChar.size} candidate(s) — $detail"
-        Log.w("JapscanReader", "http: $message")
+        Log.e("JapscanReader", "http: $message")
         if (FOUR_CHAR_STRICT) throw IllegalStateException(message)
 
         preferences.getString(HONEYPOT_KEY, null)?.let { learned ->
