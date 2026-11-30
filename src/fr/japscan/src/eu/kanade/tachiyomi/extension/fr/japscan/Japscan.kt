@@ -42,6 +42,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.random.Random
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
@@ -82,6 +83,14 @@ abstract class Japscan :
     /** Monotonic instant until which the captcha endpoint refuses validations; 0 when it accepts them. */
     @Volatile
     private var captchaBlockedUntil: Long = 0L
+
+    /** The window this source waits for, in milliseconds, as the site last taught it. */
+    @Volatile
+    private var cooldownMs: Long = 0L
+
+    /** Whether the window a previous run left behind has been read back yet. */
+    @Volatile
+    private var windowLoaded: Boolean = false
 
     /**
      * The HTTP side of the source: the chapter markup, the captcha that sometimes guards it, and
@@ -317,36 +326,50 @@ abstract class Japscan :
         // The page list is published, encrypted, in the markup the site serves: a chapter costs one
         // request for the list and one per image as it is read — no navigation, no render, nothing
         // downloaded ahead of being looked at. The captcha the markup may carry is answered first,
-        // and a window the site is still holding shut is waited out before it, not after it.
-        awaitCaptchaWindow()
-        when (val fast = runCatchingCancellable { fastCapture(chapterUrl) }.getOrNull()) {
-            is FastPages.Paths -> {
-                // The count the reader is given, next to the count the payload holds: the two differ
-                // by the entry the list carries that is not a page, and seeing both makes that
-                // difference a fact in the log instead of a suspicion.
-                Log.d("JapscanReader", "getPageList end: ${fast.paths.size} pages for $chapterUrl")
-                // The pages are ordinary files on the CDN and the client carries the session that
-                // earns them, so the reader is handed their addresses: it downloads the page it is
-                // showing, and the next one when that is read.
-                return pagesOf(fast.paths)
-            }
-            FastPages.Gate -> {
-                // Cloudflare answered instead of the site. The reader is pointed at the one screen
-                // that can pass it: the WebView, which loads the chapter with this source's own
-                // headers and shares the cookie jar, so the clearance it earns serves the retry.
-                Log.w("JapscanReader", "http: Cloudflare gate on the markup, asking for the WebView")
-                throw Exception(GATE_HINT)
-            }
-            else -> {
-                // The site refuses validations for a minute once its budget is spent, and saying so
-                // is the difference between "wait a moment" and "this chapter is broken".
-                val wait = remainingCooldown()
-                if (wait > Duration.ZERO) {
-                    Log.w("JapscanReader", "http: captcha rate-limited for ${wait.secondsUp()}s: $chapterUrl")
-                    throw Exception(captchaWaitMessage(wait))
+        // and a window the site is still holding shut is waited out before it, not after it — once
+        // more when the capture itself ran into that window, because a chapter lost there is a
+        // chapter the user has to find and retry by hand.
+        var attempt = 0
+        while (true) {
+            awaitCaptchaWindow()
+            when (val fast = runCatchingCancellable { fastCapture(chapterUrl) }.getOrNull()) {
+                is FastPages.Paths -> {
+                    // The count the reader is given, next to the count the payload holds: the two differ
+                    // by the entry the list carries that is not a page, and seeing both makes that
+                    // difference a fact in the log instead of a suspicion.
+                    Log.d("JapscanReader", "getPageList end: ${fast.paths.size} pages for $chapterUrl")
+                    // The pages are ordinary files on the CDN and the client carries the session that
+                    // earns them, so the reader is handed their addresses: it downloads the page it is
+                    // showing, and the next one when that is read.
+                    return pagesOf(fast.paths)
                 }
-                Log.w("JapscanReader", "http: the chapter could not be read: $chapterUrl")
-                throw Exception("Erreur de lecture")
+                FastPages.Gate -> {
+                    // Cloudflare answered instead of the site. The reader is pointed at the one screen
+                    // that can pass it: the WebView, which loads the chapter with this source's own
+                    // headers and shares the cookie jar, so the clearance it earns serves the retry.
+                    Log.w("JapscanReader", "http: Cloudflare gate on the markup, asking for the WebView")
+                    throw Exception(GATE_HINT)
+                }
+                else -> {
+                    // The site refuses validations once its budget is spent, for a window of up to two
+                    // minutes, and saying so is the difference between "wait a moment" and "this
+                    // chapter is broken".
+                    val wait = remainingCooldown()
+                    if (wait > Duration.ZERO && attempt < CAPTCHA_RETRIES) {
+                        attempt++
+                        Log.w(
+                            "JapscanReader",
+                            "captcha: window closed under $chapterUrl, reading it again after it",
+                        )
+                        continue
+                    }
+                    if (wait > Duration.ZERO) {
+                        Log.w("JapscanReader", "http: captcha rate-limited for ${wait.secondsUp()}s: $chapterUrl")
+                        throw Exception(captchaWaitMessage(wait))
+                    }
+                    Log.w("JapscanReader", "http: the chapter could not be read: $chapterUrl")
+                    throw Exception("Erreur de lecture")
+                }
             }
         }
     }
@@ -354,30 +377,39 @@ abstract class Japscan :
     /**
      * Waits out the window the site closes over its captcha, before a request is spent on it.
      *
-     * The site counts every validation, right or wrong, and answers `too_many_requests` for a minute
-     * once the budget is spent. A chapter asked for during that window is served the same gate: the
-     * request costs a page and teaches nothing. Waiting here makes the chapter that meets a closed
-     * window pay for it, and the chapters queued behind it find the window open — a bulk download
-     * then costs one window instead of one refused chapter per file. A reader opened inside the
-     * window waits it out too, which is the price of not answering with an error for a minute. The
-     * wait is a coroutine delay, so closing the reader or cancelling the download stops it.
+     * The site counts every validation, right or wrong, and answers `too_many_requests` once the
+     * budget is spent. A chapter asked for during that window is served the same gate: the request
+     * costs a page and teaches nothing. Waiting here makes the chapter that meets a closed window
+     * pay for it, and the chapters queued behind it find the window open — a bulk download then
+     * costs one window instead of one refused chapter per file. A reader opened inside the window
+     * waits it out too, which is the price of not answering with an error for a window. The wait is
+     * a coroutine delay, so closing the reader or cancelling the download stops it.
+     *
+     * The whole wait is capped at one window plus the jitter, however many times the site re-arms
+     * it: a single chapter must not be able to hold a reader for more than that, and a window that
+     * keeps reopening is a refusal to answer rather than something worth waiting out again.
      */
     private suspend fun awaitCaptchaWindow() {
-        repeat(CAPTCHA_COOLDOWN_ROUNDS) {
-            val remaining = remainingCooldown()
-            if (remaining == Duration.ZERO) return
+        var remaining = remainingCooldown()
+        var waited = Duration.ZERO
+        while (remaining > Duration.ZERO && waited + remaining <= CAPTCHA_COOLDOWN_MAX) {
             Log.w("JapscanReader", "captcha: window closed for ${remaining.secondsUp()}s, waiting it out")
             // A reader and a download can be waiting on the same window: waking on the same
             // millisecond would spend its budget twice, so one of them comes a little later.
-            delay(remaining + Random.nextLong(WAKE_JITTER.inWholeMilliseconds).milliseconds)
+            val pause = remaining + Random.nextLong(WAKE_JITTER.inWholeMilliseconds).milliseconds
+            delay(pause)
+            waited += pause
+            remaining = remainingCooldown()
         }
         // The window was re-armed while the last wait was running, or it never opened: asking now
         // would cost a page to be refused by the same window, so the chapter is handed back with the
         // wait it needs instead.
-        val wait = remainingCooldown()
-        if (wait > Duration.ZERO) {
-            Log.w("JapscanReader", "captcha: window still closed for ${wait.secondsUp()}s, leaving the chapter for a retry")
-            throw Exception(captchaWaitMessage(wait))
+        if (remaining > Duration.ZERO) {
+            Log.w(
+                "JapscanReader",
+                "captcha: window still closed for ${remaining.secondsUp()}s, leaving the chapter for a retry",
+            )
+            throw Exception(captchaWaitMessage(remaining))
         }
     }
 
@@ -386,16 +418,120 @@ abstract class Japscan :
      *
      * Both ends are read from the monotonic clock the deadline was written with, so a clock that
      * jumps, a timezone or a daylight-saving change cannot shorten or stretch the window. The clamp
-     * is a guard rather than the rule: the sentinel 0 means "no window", and nothing this source
-     * writes may exceed one cooldown.
+     * is a guard rather than the rule: the sentinel 0 means "no window", and this source never arms
+     * one longer than [CAPTCHA_COOLDOWN_MAX]. It is not clamped to the window currently believed in,
+     * because a window already running is older than a belief that may just have narrowed.
      */
-    private fun remainingCooldown(): Duration = (captchaBlockedUntil - SystemClock.elapsedRealtime()).milliseconds.coerceIn(Duration.ZERO, CAPTCHA_COOLDOWN)
+    private fun remainingCooldown(): Duration {
+        loadWindow()
+        return (captchaBlockedUntil - SystemClock.elapsedRealtime())
+            .milliseconds
+            .coerceIn(Duration.ZERO, CAPTCHA_COOLDOWN_MAX)
+    }
 
     /** How many whole seconds a wait is worth, counted up: a wait is never announced shorter. */
     private fun Duration.secondsUp(): Long = (this + 999.milliseconds).inWholeSeconds
 
     /** What a chapter says when the site's budget, rather than its markup, is what refuses it. */
     private fun captchaWaitMessage(wait: Duration) = "Japscan limite les tentatives : réessaie dans ${wait.secondsUp()}s"
+
+    /**
+     * The window this source waits for, as the site last taught it.
+     *
+     * The site never states its budget, only that it is spent: the window is therefore learned
+     * rather than written down — a refusal widens it by one step, a run of accepted validations
+     * narrows it back, and a refusal older than a day is forgotten at the next start. It is bounded
+     * at both ends because a number that only grew would one day turn a minute into two, and one
+     * that only shrank would hammer the endpoint that is refusing it.
+     */
+    private fun cooldown(): Duration {
+        loadWindow()
+        return cooldownMs.milliseconds
+    }
+
+    /** Reads back what a previous run left behind, once per process. */
+    @Synchronized
+    private fun loadWindow() {
+        if (windowLoaded) return
+        cooldownMs = storedCooldown()
+        // A window this run already opened is newer than anything on disk: it is only filled in when
+        // nothing has been armed yet.
+        if (captchaBlockedUntil == 0L) captchaBlockedUntil = storedDeadline()
+        windowLoaded = true
+    }
+
+    /** The window the site last taught this source, or the default when nothing usable was kept. */
+    private fun storedCooldown(): Long {
+        val stored = preferences.getLong(COOLDOWN_KEY, 0L)
+        val refusedAt = preferences.getLong(REFUSED_AT_KEY, 0L)
+        val fresh = refusedAt > 0L && System.currentTimeMillis() - refusedAt < CAPTCHA_DECAY.inWholeMilliseconds
+        if (stored <= 0L || !fresh) return CAPTCHA_COOLDOWN_BASE.inWholeMilliseconds
+        return stored.coerceIn(CAPTCHA_COOLDOWN_BASE.inWholeMilliseconds, CAPTCHA_COOLDOWN_MAX.inWholeMilliseconds)
+    }
+
+    /**
+     * The window a previous run left open, as a monotonic deadline again.
+     *
+     * Only what is left of it is worth restoring, and only while that remainder has not already run
+     * out: the process that wrote it is gone, and a window found a day later was never about this
+     * session. A clock that moved backwards is read as "no window" rather than as a wait.
+     */
+    private fun storedDeadline(): Long {
+        val remaining = preferences.getLong(WINDOW_KEY, 0L)
+        val savedAt = preferences.getLong(SAVED_AT_KEY, 0L)
+        if (remaining <= 0L || savedAt <= 0L) return 0L
+        val age = System.currentTimeMillis() - savedAt
+        if (age < 0L || age >= remaining) return 0L
+        return SystemClock.elapsedRealtime() + (remaining - age)
+    }
+
+    /** Opens the window the site just asked for, and remembers it for the next run. */
+    @Synchronized
+    private fun armCooldown(window: Duration) {
+        captchaBlockedUntil = SystemClock.elapsedRealtime() + window.inWholeMilliseconds
+        preferences.edit()
+            .putLong(WINDOW_KEY, window.inWholeMilliseconds)
+            .putLong(SAVED_AT_KEY, System.currentTimeMillis())
+            .apply()
+    }
+
+    /**
+     * Counts an accepted validation, and narrows a widened window once enough of them in a row say
+     * the site is comfortable with this pace again.
+     */
+    @Synchronized
+    private fun noteAccepted() {
+        // At the default window there is nothing to narrow: the counter only speaks for a window
+        // that was widened, and a refusal resets it.
+        if (cooldown().inWholeMilliseconds <= CAPTCHA_COOLDOWN_BASE.inWholeMilliseconds) return
+        val successes = preferences.getInt(SUCCESSES_KEY, 0) + 1
+        if (successes < CAPTCHA_DECAY_SUCCESSES) {
+            preferences.edit().putInt(SUCCESSES_KEY, successes).apply()
+            return
+        }
+        cooldownMs = (cooldown().inWholeMilliseconds - CAPTCHA_STEP.inWholeMilliseconds)
+            .coerceAtLeast(CAPTCHA_COOLDOWN_BASE.inWholeMilliseconds)
+        preferences.edit()
+            .putLong(COOLDOWN_KEY, cooldownMs)
+            .putInt(SUCCESSES_KEY, 0)
+            .apply()
+    }
+
+    /**
+     * Counts a refusal: widens the window by one step, forgets the successes that said the pace was
+     * fine, and opens the window the site just asked for.
+     */
+    @Synchronized
+    private fun noteRefused() {
+        cooldownMs = (cooldown().inWholeMilliseconds + CAPTCHA_STEP.inWholeMilliseconds)
+            .coerceIn(CAPTCHA_COOLDOWN_BASE.inWholeMilliseconds, CAPTCHA_COOLDOWN_MAX.inWholeMilliseconds)
+        preferences.edit()
+            .putLong(COOLDOWN_KEY, cooldownMs)
+            .putLong(REFUSED_AT_KEY, System.currentTimeMillis())
+            .putInt(SUCCESSES_KEY, 0)
+            .apply()
+        armCooldown(cooldown())
+    }
 
     /** What the HTTP attempt produced: the pages, Cloudflare's gate, or nothing usable. */
     private sealed interface FastPages {
@@ -658,15 +794,17 @@ abstract class Japscan :
             val body = response.body.string()
             Log.d("JapscanReader", "captcha: answer said ${body.take(160)}")
             when {
-                CAPTCHA_SUCCESS_REGEX.containsMatchIn(body) -> HttpCapture.CaptchaOutcome.Accepted
+                CAPTCHA_SUCCESS_REGEX.containsMatchIn(body) -> {
+                    noteAccepted()
+                    HttpCapture.CaptchaOutcome.Accepted
+                }
                 CAPTCHA_TOO_FAST_REGEX.containsMatchIn(body) -> HttpCapture.CaptchaOutcome.TooFast
                 CAPTCHA_EXPIRED_REGEX.containsMatchIn(body) -> HttpCapture.CaptchaOutcome.Expired
                 CAPTCHA_RATE_LIMIT_REGEX.containsMatchIn(body) -> {
-                    captchaBlockedUntil = SystemClock.elapsedRealtime() + CAPTCHA_COOLDOWN.inWholeMilliseconds
-                    Log.w(
-                        "JapscanReader",
-                        "captcha: rate-limited, pausing ${CAPTCHA_COOLDOWN.inWholeSeconds}s",
-                    )
+                    // A refusal is the only measurement of the budget there is: widen the window, then
+                    // open it so the chapters behind this one wait it out instead of asking into it.
+                    noteRefused()
+                    Log.w("JapscanReader", "captcha: rate-limited, pausing ${cooldown().inWholeSeconds}s")
                     HttpCapture.CaptchaOutcome.RateLimited
                 }
                 else -> HttpCapture.CaptchaOutcome.Wrong
@@ -982,16 +1120,33 @@ abstract class Japscan :
         private val CAPTCHA_RATE_LIMIT_REGEX = Regex("""too_many_requests|Trop de tentatives""")
 
         /**
-         * The site refuses for a minute after a burst; its own message is the only clock we have.
+         * The window the site keeps by default, its own message plus a margin.
          *
-         * Five seconds on top keep the retry off the edge of that window: the site measures it from
-         * when it answered, not from when the answer arrived, and asking again a hundredth of a
-         * second too early spends a validation to be refused by the same cooldown.
+         * Five seconds on top keep the retry off the edge of the minute the site states: it measures
+         * that minute from when it answered, not from when the answer arrived, and asking again a
+         * hundredth of a second early spends a validation to be refused by the same window.
          */
-        private val CAPTCHA_COOLDOWN = 65.seconds
+        private val CAPTCHA_COOLDOWN_BASE = 65.seconds
 
-        /** How many cooldowns getPageList waits out before handing the chapter over to the reader. */
-        private const val CAPTCHA_COOLDOWN_ROUNDS = 3
+        /**
+         * The most this source waits, for one window plus the jitter and for a whole wait.
+         *
+         * A window that grew past this was not the site's, and a reader must not be held longer than
+         * this for a chapter: the cap is what keeps a re-armed window from becoming a hang.
+         */
+        private val CAPTCHA_COOLDOWN_MAX = 120.seconds
+
+        /** What one refusal adds to the window, and what a run of accepted validations takes back. */
+        private val CAPTCHA_STEP = 5.seconds
+
+        /** How many accepted validations in a row narrow a widened window back by one step. */
+        private const val CAPTCHA_DECAY_SUCCESSES = 20
+
+        /** How long a refusal is remembered: a window that grew on a bad day does not last for ever. */
+        private val CAPTCHA_DECAY = 24.hours
+
+        /** How many times a chapter that ran into the window is read again before it is given up. */
+        private const val CAPTCHA_RETRIES = 1
 
         /** How far two callers waiting on the same window are spread apart. */
         private val WAKE_JITTER = 1.seconds
@@ -1094,6 +1249,15 @@ abstract class Japscan :
 
         /** Whether the marked entry has been seen answering nothing, which makes the drop final. */
         private const val HONEYPOT_VERIFIED = "honeypot_verified"
+
+        /** Where the window the site taught this source is kept: what it costs, and when it last refused. */
+        private const val COOLDOWN_KEY = "captcha_cooldown_ms"
+        private const val REFUSED_AT_KEY = "captcha_refused_at"
+        private const val SUCCESSES_KEY = "captcha_successes"
+
+        /** Where a window a run left open is kept: how long it was, and when it was opened. */
+        private const val WINDOW_KEY = "captcha_window_ms"
+        private const val SAVED_AT_KEY = "captcha_saved_at"
 
         /** Per-open tokens for the CDN's own cache, which remembers a 403 per path. */
         private val CACHE_BUSTER = java.util.Random()
