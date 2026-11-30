@@ -611,9 +611,16 @@ abstract class Japscan :
         if (request.url.host != CDN_HOST) return chain.proceed(request)
         val number = pageNumber(request.url.encodedPath) ?: return chain.proceed(request)
 
+        // The image host answers its 403 page to a request that does not say where it comes from:
+        // every page of a chapter is served only to a reader of that chapter. The referer is the
+        // chapter itself, which is what the site's own reader sends.
+        val page = request.newBuilder()
+            .header("Referer", currentChapter)
+            .build()
+
         val total = servedPageCount
         var attempt = 0
-        var response = chain.proceed(request)
+        var response = chain.proceed(page)
         // The CDN serves a miss it keeps for a short while, and the first 404 of a chapter is usually
         // not the entry the list carries: a page that answers nothing once answers the next time.
         while (response.code == 404 && attempt < PAGE_RETRIES) {
@@ -624,8 +631,8 @@ abstract class Japscan :
             Thread.sleep(300L * attempt)
             // The 404 is one Cloudflare kept: `cf-cache-status: HIT` with an eight-day lifetime, so
             // asking for the same address again answers the same thing. A new token asks origin.
-            val retried = request.newBuilder()
-                .url(request.url.newBuilder().setQueryParameter(CACHE_BUSTER_PARAM, cacheBuster()).build())
+            val retried = page.newBuilder()
+                .url(page.url.newBuilder().setQueryParameter(CACHE_BUSTER_PARAM, cacheBuster()).build())
                 .build()
             Log.d("JapscanReader", "http: page $number/$total answered 404, retry $attempt on a new token")
             response = chain.proceed(retried)
