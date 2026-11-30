@@ -102,31 +102,44 @@ abstract class Japscan :
         // match the chapter and costs one blank sheet, which is what the site itself shows.
         addInterceptor { chain ->
             val request = chain.request()
-            val response = chain.proceed(request)
             val number = pageNumber(request.url.encodedPath)
-            if (number != null && PAGE_TRACE) tracePage(number, request.url.encodedPath, response)
-            if (response.code == 404 && number != null) {
-                Log.w(
-                    "JapscanReader",
-                    "http: page $number/${servedPages.size} not served by the CDN " +
-                        "(${request.url.encodedPath.substringAfterLast('/')}), blank instead",
-                )
-                // The headers of the 404 describe the body of the 404: kept, they announce a length
-                // and an encoding that the replacement does not have, and the reader chokes on the
-                // stream — which is what stopped a download two pages in.
-                response.newBuilder()
-                    .code(200)
-                    .message("OK")
-                    .removeHeader("Content-Length")
-                    .removeHeader("Content-Encoding")
-                    .removeHeader("Transfer-Encoding")
-                    .header("Content-Type", "image/png")
-                    .header("Content-Length", BLANK_PAGE.size.toString())
-                    .body(BLANK_PAGE.toResponseBody("image/png".toMediaType()))
-                    .build()
-            } else {
-                response
+            if (number == null) return@addInterceptor chain.proceed(request)
+            // A page that answers nothing once answers the next time: the CDN serves a miss it caches
+            // for a short while, and the first 404 of a chapter is usually not the one the list
+            // carries. Retrying here is the only place it can happen — the app builds the request
+            // through `imageRequest` and fetches it itself, without a retry of its own.
+            var attempt = 0
+            var response = chain.proceed(request)
+            while (response.code == 404 && attempt < PAGE_RETRIES) {
+                attempt++
+                response.close()
+                // The interceptor runs on an OkHttp worker: a short blocking pause is the honest
+                // way to space two attempts out.
+                Thread.sleep(300L * attempt)
+                if (PAGE_TRACE) Log.d("JapscanReader", "http: page $number/${servedPages.size} 404, retry $attempt")
+                response = chain.proceed(request)
             }
+            if (PAGE_TRACE) tracePage(number, request.url.encodedPath, response)
+            if (response.code != 404) return@addInterceptor response
+
+            // Still nothing after the retries: the chapter announces more pages than the site shows,
+            // so one entry of its list is not a page at all. Answering with an empty page keeps the
+            // reader and the downloader going; the log says which page it was.
+            Log.w(
+                "JapscanReader",
+                "http: page $number/${servedPages.size} not served after $PAGE_RETRIES retries " +
+                    "(${request.url.encodedPath.substringAfterLast('/')}), blank instead",
+            )
+            response.newBuilder()
+                .code(200)
+                .message("OK")
+                .removeHeader("Content-Length")
+                .removeHeader("Content-Encoding")
+                .removeHeader("Transfer-Encoding")
+                .header("Content-Type", "image/png")
+                .header("Content-Length", BLANK_PAGE.size.toString())
+                .body(BLANK_PAGE.toResponseBody("image/png".toMediaType()))
+                .build()
         }
         addInterceptor { chain -> CookieSync.intercept(chain) }
         rateLimit(permits = FAST_CONCURRENCY, period = 1.seconds) { it.host.endsWith(SITE_DOMAIN) }
@@ -750,6 +763,9 @@ abstract class Japscan :
                 Base64.DEFAULT,
             )
         }
+
+        /** Attempts a page gets before it is answered with a blank one. */
+        private const val PAGE_RETRIES = 2
 
         /** Logs every page request, one line each: a diagnosis switch, off once the list is stable. */
         private const val PAGE_TRACE = true
