@@ -1,19 +1,7 @@
 package eu.kanade.tachiyomi.extension.fr.japscan
 
-import android.annotation.SuppressLint
-import android.graphics.Bitmap
-import android.os.Handler
-import android.os.Looper
 import android.util.Base64
 import android.util.Log
-import android.view.View
-import android.webkit.ConsoleMessage
-import android.webkit.JavascriptInterface
-import android.webkit.WebChromeClient
-import android.webkit.WebResourceRequest
-import android.webkit.WebResourceResponse
-import android.webkit.WebView
-import android.webkit.WebViewClient
 import androidx.preference.ListPreference
 import androidx.preference.PreferenceScreen
 import eu.kanade.tachiyomi.source.ConfigurableSource
@@ -34,47 +22,26 @@ import keiyoushi.utils.getPreferencesLazy
 import keiyoushi.utils.toJsonString
 import keiyoushi.utils.tryParseDate
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.FormBody
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
-import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.json.JSONArray
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
-import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
-import java.io.Closeable
-import java.io.File
-import java.io.FileOutputStream
-import java.io.InputStream
-import java.io.OutputStream
-import java.net.InetAddress
-import java.net.ServerSocket
-import java.net.Socket
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Collections
 import java.util.Locale
-import java.util.UUID
-import kotlin.coroutines.resume
-import kotlin.time.Duration.Companion.hours
-import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TimeSource
 
 /**
  * [runCatching] with coroutine cancellation rethrown.
@@ -83,7 +50,7 @@ import kotlin.time.TimeSource
  * keeps running against a WebView that is being destroyed, and the caller never learns that its
  * job was cancelled.
  */
-private inline fun <T> runCatchingCancellable(block: () -> T): Result<T> = try {
+internal inline fun <T> runCatchingCancellable(block: () -> T): Result<T> = try {
     Result.success(block())
 } catch (e: CancellationException) {
     throw e
@@ -98,61 +65,50 @@ abstract class Japscan :
 
     private val preferences by getPreferencesLazy()
 
-    // One WebView for the whole process. Destroying it after every chapter left Chromium in a state
-    // where the next view got a reader shell with no pages at all: only the first capture after a
-    // cold start ever succeeded. Reusing it also keeps the renderer warm between chapters.
+    /** How many pages the current list holds, for the lines the page interceptor writes. */
     @Volatile
-    private var readerWebView: WebView? = null
+    private var servedPageCount: Int = 0
 
+    /** The chapter whose pages are being read, so a page the CDN lacks is recorded against it. */
     @Volatile
-    private var captureRequest: CaptureRequest? = null
+    private var currentChapter: String = ""
 
-    /** Final URL when the chapter redirected elsewhere, which means it no longer exists. */
-    @Volatile
-    private var redirectedTo: String? = null
+    /** The position of each address this source handed out, by path. */
+    private val servedPages: MutableMap<String, Int> = mutableMapOf()
 
     /** Wall clock until which the captcha endpoint refuses validations; 0 when it accepts them. */
     @Volatile
     private var captchaBlockedUntil: Long = 0L
 
-    // Which same-origin requests the reader makes during the current capture: the page list has to
-    // come from one of them, so seeing them (or not) tells a dead script from a blocked endpoint.
-    private val seenRequests: MutableSet<String> = Collections.synchronizedSet(mutableSetOf())
+    /**
+     * The HTTP side of the source: the chapter markup, the captcha that sometimes guards it, and
+     * the URL a decrypted page path turns into.
+     */
+    private val httpCapture by lazy {
+        HttpCapture(
+            client = client,
+            headers = headers,
+            baseUrl = baseUrl,
+            cdnUrl = CDN_URL,
+            debugDir = applicationContext.getExternalFilesDir(null),
+        )
+    }
 
-    @Volatile
-    private var readerInterfaceName: String? = null
-
-    private val readerJsInterface by lazy { JsInterface(applicationContext.cacheDir) }
-
-    private val idleHandler by lazy { Handler(Looper.getMainLooper()) }
-
-    /** Everything one capture needs; the reused WebView reads it from [captureRequest]. */
-    private class CaptureRequest(
-        val chapterUrl: String,
-        val urlSegment: String,
-        val isWebtoon: Boolean,
-        val interfaceName: String,
-        val uploadUrl: String,
-    )
-
-    // Pages are captured from the reader's canvases and spooled to the cache dir; their imageUrl
-    // points at a sentinel host that this interceptor serves from disk, ahead of the rate limiter.
+    /**
+     * The client every request of this source goes through.
+     *
+     * The session the site hands out lives in the process-wide cookie jar, so it has to be carried
+     * both ways or every chapter answers with a fresh captcha. The chapter images are plain files on
+     * a CDN and are read one at a time as the reader shows them, so they get a rule of their own —
+     * matched on the site's domain, because the CDN is served from a `c<N>` host that rotates — and
+     * the courtesy delay below stays on everything else.
+     */
     override fun OkHttpClient.Builder.configureClient(): OkHttpClient.Builder = apply {
-        addInterceptor { chain ->
-            val request = chain.request()
-            if (request.url.host != CACHE_HOST) return@addInterceptor chain.proceed(request)
-            // encodedPath is exactly what imageUrl carried: no pathSegments list, no join, and a
-            // single existence check instead of two.
-            val file = File(request.url.encodedPath)
-            val bytes = if (file.exists()) file.readBytes() else null
-            Response.Builder()
-                .request(request)
-                .protocol(Protocol.HTTP_1_1)
-                .code(if (bytes != null) 200 else 404)
-                .message(if (bytes != null) "OK" else "Not Found")
-                .body((bytes ?: ByteArray(0)).toResponseBody("image/jpeg".toMediaType()))
-                .build()
-        }
+        // A page is the only request this source makes that carries the marker below, and everything
+        // a page needs — retries, a blank answer, a line in the log — is decided in one function.
+        addInterceptor(::interceptPage)
+        addInterceptor { chain -> CookieSync.intercept(chain) }
+        rateLimit(permits = FAST_CONCURRENCY, period = 1.seconds) { it.host.endsWith(SITE_DOMAIN) }
         rateLimit(1, 2.seconds)
     }
 
@@ -183,8 +139,8 @@ abstract class Japscan :
 
         // The site answers its live search with JSON on `POST /ls/`, and that is the only search
         // route open to a plain client: the paginated catalogue (`/mangas/?search=`) sits behind
-        // Cloudflare and answers 403 without a browser session. The endpoint caps at 30 results
-        // and has no pagination, so a search is exactly one request and one page.
+        // Cloudflare. The endpoint caps at 30 results and has no pagination, so a search is
+        // exactly one request and one page.
         if (page > 1) return MangasPage(emptyList(), false)
 
         val request = Request.Builder()
@@ -352,783 +308,571 @@ abstract class Japscan :
     }
 
     override suspend fun getPageList(chapter: SChapter): List<Page> {
-        // Must be read before the first suspension point, while the caller's frames are on the stack.
-        val isReader = Exception().stackTrace.any { it.className.contains("reader") }
-        val context = applicationContext
         val chapterUrl = baseUrl + chapter.url
-        sweepPageCache(context.cacheDir)
+        currentChapter = chapterUrl
         Log.d("JapscanReader", "getPageList start: url=$chapterUrl")
 
-        // cachedPageList only returns an entry whose files are still spooled and that is younger
-        // than PAGE_LIST_CACHE_TTL_MS, and rememberPageList only stores a completed capture, so a
-        // hit is always a full chapter.
-        cachedPageList(chapterUrl)?.let { paths ->
-            Log.d("JapscanReader", "getPageList cache hit: ${paths.size} pages for $chapterUrl")
-            return paths.mapIndexed { i, path -> Page(i, imageUrl = "https://$CACHE_HOST$path") }
+        // The page list is published, encrypted, in the markup the site serves: a chapter costs one
+        // request for the list and one per image as it is read — no navigation, no render, nothing
+        // downloaded ahead of being looked at.
+        when (val fast = runCatchingCancellable { fastCapture(chapterUrl) }.getOrNull()) {
+            is FastPages.Paths -> {
+                // The count the reader is given, next to the count the payload holds: the two differ
+                // by the entry the list carries that is not a page, and seeing both makes that
+                // difference a fact in the log instead of a suspicion.
+                Log.d("JapscanReader", "getPageList end: ${fast.paths.size} pages for $chapterUrl")
+                // The pages are ordinary files on the CDN and the client carries the session that
+                // earns them, so the reader is handed their addresses: it downloads the page it is
+                // showing, and the next one when that is read.
+                return pagesOf(fast.paths)
+            }
+            FastPages.Gate -> {
+                // Cloudflare answered instead of the site. The reader is pointed at the one screen
+                // that can pass it: the WebView, which loads the chapter with this source's own
+                // headers and shares the cookie jar, so the clearance it earns serves the retry.
+                Log.w("JapscanReader", "http: Cloudflare gate on the markup, asking for the WebView")
+                throw Exception(GATE_HINT)
+            }
+            else -> {
+                // The site refuses validations for a minute once its budget is spent, and saying so
+                // is the difference between "wait a moment" and "this chapter is broken".
+                val wait = (captchaBlockedUntil - System.currentTimeMillis()) / 1000
+                if (wait > 0) {
+                    Log.w("JapscanReader", "http: captcha rate-limited for ${wait}s: $chapterUrl")
+                    throw Exception("Japscan limite les tentatives : réessaie dans ${wait}s")
+                }
+                Log.w("JapscanReader", "http: the chapter could not be read: $chapterUrl")
+                throw Exception("Impossible de lire ce chapitre (voir le journal JapscanReader)")
+            }
+        }
+    }
+
+    /** What the HTTP attempt produced: the pages, Cloudflare's gate, or nothing usable. */
+    private sealed interface FastPages {
+        class Paths(val paths: List<String>) : FastPages
+        object Gate : FastPages
+        object Failed : FastPages
+    }
+
+    private suspend fun fastCapture(chapterUrl: String): FastPages? {
+        val started = System.currentTimeMillis()
+        // Cloudflare's interceptor can spend thirty seconds before giving up, and the page fetch
+        // below is the path that actually works: wait a short while for the markup and move on.
+        val markup = withTimeoutOrNull(HTTP_MARKUP_TIMEOUT) {
+            httpCapture.chapterHtml(chapterUrl) { html, attempt ->
+                solveChallengeFromHtml(html, chapterUrl, attempt)
+            }
+        }
+        // The count the site stated for this chapter, when it stated one. It is what can make the
+        // check below unnecessary — and it is free, since it comes with a page already fetched.
+        val stated = (markup as? HttpCapture.Markup.Ok)?.pageCount
+        val html = when (markup) {
+            is HttpCapture.Markup.Ok -> markup.html
+            HttpCapture.Markup.Gate -> {
+                Log.w("JapscanReader", "http: Cloudflare gate on the markup of $chapterUrl")
+                return FastPages.Gate
+            }
+            // Nothing at all after the budget: a challenge is exactly what a request that never
+            // lands looks like from here, because the app retries it internally until it gives up.
+            // Saying so is what turns "this chapter is unreadable" into the one instruction that
+            // works, and a chapter that is merely slow costs a retry.
+            null -> {
+                Log.w(
+                    "JapscanReader",
+                    "http: no markup for $chapterUrl within ${HTTP_MARKUP_TIMEOUT.inWholeSeconds}s, reading it as a gate",
+                )
+                return FastPages.Gate
+            }
+            else -> {
+                Log.d("JapscanReader", "http: no markup for $chapterUrl within ${HTTP_MARKUP_TIMEOUT.inWholeSeconds}s")
+                return FastPages.Failed
+            }
+        }
+        val htmlMs = System.currentTimeMillis() - started
+
+        val page = JapscanCrypto.config(html) ?: run {
+            Log.d("JapscanReader", "http: no page config in ${html.length} chars of markup")
+            return FastPages.Failed
+        }
+        var learnedMs = 0L
+        var table = preferences.getString(TABLE_PREFIX + ALPHABET_KEY, null)
+        if (table == null) {
+            val learnStarted = System.currentTimeMillis()
+            table = learnTable(chapterUrl)
+            learnedMs = System.currentTimeMillis() - learnStarted
+            if (table == null) {
+                Log.w("JapscanReader", "http: could not learn the alphabet")
+                return FastPages.Failed
+            }
         }
 
-        // manhwa/manhua usually use the long-strip reader, everything else the paginated one, but
-        // the URL segment is only a hint: some manhua chapters mount the paginated reader. The mode
-        // decides which hooks are installed before the page loads, so a mismatch is retried once
-        // with the other mode instead of returning an empty chapter.
-        val urlSegment = chapter.url.trimStart('/').substringBefore('/').lowercase()
-        var isWebtoon = urlSegment == "manhwa" || urlSegment == "manhua"
-
-        var (captured, completed) = capturePages(chapterUrl, urlSegment, isWebtoon)
-        // A captcha never clears itself, so it is handled before any retry budget is spent. Each
-        // round solves the page the WebView saw; a failed solve reloads the chapter, which serves a
-        // fresh set of strips, and a fresh captcha is what the heuristic is right about ~97% of the
-        // time. Repeating on new captchas is stronger than insisting on the same one.
-        var captchaRounds = 0
-        while (captured.isEmpty() && readerJsInterface.captchaSeen && captchaRounds < CAPTCHA_REFRESH_ATTEMPTS) {
-            captchaRounds++
-            val captchaHtml = readerJsInterface.captchaPageHtml
-            val solved = captchaHtml != null && solveChallengeFromHtml(captchaHtml, chapterUrl)
-            Log.w("JapscanReader", "captcha round $captchaRounds: solved=$solved")
-            val retry = capturePages(chapterUrl, urlSegment, isWebtoon)
-            captured = retry.first
-            completed = retry.second
-        }
-        if (captured.isEmpty() && readerJsInterface.cloudflareSeen) {
-            // Nothing here opens a window: the retries below reload the chapter, and a challenge
-            // the browser passes on its own is passed on the next load.
-            Log.w("JapscanReader", "Cloudflare challenge seen in the capture WebView, retrying")
-        }
-        // A rate limit is not a captcha nobody can solve: the site simply refuses validations for
-        // a minute, and waiting is both the transparent answer and the only one that does not
-        // spend more of the same budget. Several rounds, because the window restarts on every
-        // refused attempt and one wait rarely lands exactly on its end.
-        var cooldownRound = 0
-        while (captured.isEmpty() && readerJsInterface.captchaSeen &&
-            System.currentTimeMillis() < captchaBlockedUntil && cooldownRound < CAPTCHA_COOLDOWN_ROUNDS
-        ) {
-            cooldownRound++
-            val wait = captchaBlockedUntil - System.currentTimeMillis()
-            Log.w("JapscanReader", "captcha rate-limited, waiting ${wait / 1000}s (round $cooldownRound)")
-            delay(wait)
-            val afterWait = capturePages(chapterUrl, urlSegment, isWebtoon)
-            captured = afterWait.first
-            completed = afterWait.second
-            val freshCaptcha = readerJsInterface.captchaPageHtml
-            if (captured.isEmpty() && freshCaptcha != null && solveChallengeFromHtml(freshCaptcha, chapterUrl)) {
-                val afterSolve = capturePages(chapterUrl, urlSegment, isWebtoon)
-                captured = afterSolve.first
-                completed = afterSolve.second
+        var payload = JapscanCrypto.decrypt(page, table)
+        if (payload == null) {
+            // One alphabet fits one build: a stale one is dropped, captured again from the page and
+            // retried once. It is the only state this source keeps about the site.
+            preferences.edit().remove(TABLE_PREFIX + ALPHABET_KEY).apply()
+            Log.w("JapscanReader", "http: decryption failed, capturing the alphabet again")
+            val relearned = learnTable(chapterUrl)
+            payload = relearned?.let { JapscanCrypto.decrypt(page, it) }
+            if (payload == null) {
+                preferences.edit().remove(TABLE_PREFIX + ALPHABET_KEY).apply()
+                Log.w("JapscanReader", "http: decryption still failed, giving up")
+                return FastPages.Failed
             }
-        }
-        if (captured.isEmpty() && readerJsInterface.captchaSeen) {
-            // No window for this one either: the captcha is a POST away, so a fresh puzzle and the
-            // solver are tried again instead of handing the work to the user.
-            Log.w("JapscanReader", "captcha still up after $captchaRounds rounds, retrying the solver")
-            val captchaHtml = readerJsInterface.captchaPageHtml
-            if (captchaHtml != null && solveChallengeFromHtml(captchaHtml, chapterUrl)) {
-                val afterSolve = capturePages(chapterUrl, urlSegment, isWebtoon)
-                captured = afterSolve.first
-                completed = afterSolve.second
-            }
-        }
-        // The site intermittently serves the reader with an empty page list: the HTML is the real
-        // chapter page, but it carries no pages and no third-party script. Nothing on our side
-        // provokes it, and a later attempt gets a good page, so retry with a growing pause instead
-        // of treating it as an empty chapter.
-        for ((attempt, pause) in CAPTURE_BACKOFF.withIndex()) {
-            if (captured.isNotEmpty()) break
-            Log.w(
-                "JapscanReader",
-                "empty capture with webtoon=$isWebtoon, retry ${attempt + 1}/${CAPTURE_BACKOFF.size} in ${pause.inWholeSeconds}s",
-            )
-            delay(pause)
-            val retry = capturePages(chapterUrl, urlSegment, isWebtoon)
-            captured = retry.first
-            completed = retry.second
-        }
-        if (captured.isEmpty()) {
-            Log.w(
-                "JapscanReader",
-                "still no page with webtoon=$isWebtoon, retrying with webtoon=${!isWebtoon}",
-            )
-            isWebtoon = !isWebtoon
-            val otherMode = capturePages(chapterUrl, urlSegment, isWebtoon)
-            captured = otherMode.first
-            completed = otherMode.second
         }
 
-        Log.d("JapscanReader", "getPageList end: captured=${captured.size} webtoon=$isWebtoon url=$chapterUrl")
-        // A partial capture must never be cached: serving 168 pages for a 195-page chapter for the
-        // next 15 minutes is worse than capturing it again.
-        if (captured.isNotEmpty() && completed) {
-            rememberPageList(chapterUrl, captured)
-        } else if (captured.isNotEmpty()) {
-            Log.w(
-                "JapscanReader",
-                "partial capture (${captured.size} pages, done=false), not cached: $chapterUrl",
-            )
+        httpCapture.rememberQuery(page.queryName, page.queryValue)
+        val paths = payload.paths
+        // The page publishes the chapter's length in its own page selector. Comparing it with the
+        // list is what tells an entry of the payload that is not a page from a page the list is
+        // missing, without guessing from the address.
+        // A chapter does not write all of its pages the same way, and the entry that is not a page
+        // stands out by its address: one chapter is all `.png`, another has a single `.png` among
+        // thirty that are not. Which suffix is the minority is what says where to look.
+        val bySuffix = paths.groupingBy { it.substringAfterLast('/').substringAfterLast('.', "(none)") }
+            .eachCount()
+            .entries
+            .sortedByDescending { it.value }
+            .joinToString(" ") { "${it.key}×${it.value}" }
+        Log.d("JapscanReader", "http: page addresses: $bySuffix")
+
+        // The list is served as it was decrypted. Asking the CDN about every page first is what the
+        // site refuses — a refusal that arrives as a 403 and, read as an absence, once emptied a
+        // whole chapter. The entry that is not a page is met when the reader asks for it, answered
+        // with a blank there, and recorded; nothing is spent finding it in advance.
+        // The length the site itself states for this chapter, next to what the payload holds: the
+        // difference is the number of entries that are not pages.
+        if (stated != null) {
+            val level = if (stated == paths.size) "http: pages match" else "http: pages differ"
+            Log.d("JapscanReader", "$level: the site states $stated, the list holds ${paths.size}")
         }
-        if (captured.isEmpty()) {
-            Log.w("JapscanReader", "getPageList finished with zero page: $chapterUrl (captcha=${readerJsInterface.captchaSeen})")
-            // A captcha the solver could not answer looks nothing like an empty chapter, and saying
-            // so is the difference between "retry" and "this chapter is gone".
-            redirectedTo?.let { finalUrl ->
-                throw Exception("Ce chapitre n'existe plus sur Japscan : il redirige vers $finalUrl")
+        // The payload names the entry that is not a page, counted from zero. That name belongs to
+        // the build — `p461` today, `p4c8` for the advertisement slot before it — so a name that no
+        // longer matches costs the rule, not the chapter: the suffix is then the only hint left.
+        // The count the site states is the one fact this rule can be checked against, and it is
+        // free once the page has carried it: a chapter whose list holds exactly that many entries
+        // has nothing to drop, whatever the payload says — removing one there would cost a page.
+        val marked = markedIndex(payload.numbers, paths)
+        val lone = loneSuffixIndex(paths)
+        val pages = when {
+            // The site states the length and the list already holds it: there is nothing to drop,
+            // and dropping on the payload's word would cost a page.
+            stated != null && stated == paths.size -> {
+                Log.d("JapscanReader", "http: the list matches the stated count, nothing dropped")
+                paths
             }
-            throw if (readerJsInterface.captchaSeen) {
-                Exception("Le captcha de Japscan n'a pas pu être résolu. Réessaie : la tentative suivante part souvent d'une nouvelle série d'images.")
-            } else {
-                Exception("Aucune page trouvée pour ce chapitre (chapitre vide ou supprimé sur Japscan)")
+            // A chapter may hold a page of another file type — one did, a `.png` among `.jpg` —
+            // so the type only says where to look when the payload says nothing at all. The payload
+            // is what names the entry; a disagreement is worth a line, and the payload is followed.
+            marked != null && lone != null && lone != marked -> {
+                Log.w(
+                    "JapscanReader",
+                    "http: the payload marks $marked where the lone type sits at $lone: " +
+                        "the payload wins, it names the entry",
+                )
+                dropAt(paths, marked)
             }
+            // Nothing named by the payload, but one entry is alone in its type: that is the draw
+            // landing on a type the chapter does not use, which is the only free hint left.
+            marked == null && lone != null -> {
+                Log.d("JapscanReader", "http: dropped the entry alone in its type at ${lone + 1}")
+                dropAt(paths, lone)
+            }
+            // Nothing free to go on: the payload's word is checked once per build by asking the CDN
+            // whether that entry exists at all. Only a 404 allows the drop; a page, or a refusal,
+            // keeps the entry — a blank page costs less than a page of the chapter.
+            marked != null -> verifyMarked(paths, marked, payload.paths[marked])
+            else -> paths
         }
-        return captured.mapIndexed { i, path -> Page(i, imageUrl = "https://$CACHE_HOST$path") }
+
+        // Nothing is downloaded here. The pages are ordinary files on the CDN and the reader fetches
+        // the one it displays, so the list is the whole cost of opening a chapter — the images are
+        // paid for page by page, as they are read, which is also what keeps a 165-page chapter from
+        // spending a hundred megabytes before its first page shows.
+        Log.d(
+            "JapscanReader",
+            "http: ${pages.size} pages, markup=${htmlMs}ms learn=${learnedMs}ms " +
+                "total=${System.currentTimeMillis() - started}ms",
+        )
+        return FastPages.Paths(pages)
+    }
+
+    /**
+     * Captures the substitution alphabet of the reader build the chapter page runs.
+     *
+     * The page decrypts its own payload, so the alphabet it uses is produced there and nowhere else:
+     * the hook watches the substitution happen as the page loads, and reports the alphabet it used.
+     * It is the only thing this source needs from the page, and one capture serves every chapter.
+     *
+     * @return The 62-character alphabet, or `null` when the page never substituted anything.
+     */
+    private suspend fun learnTable(chapterUrl: String): String? {
+        val table = TableLearning.learn(chapterUrl, headers.toMap()) ?: return null
+        preferences.edit().putString(TABLE_PREFIX + ALPHABET_KEY, table).apply()
+        Log.d("JapscanReader", "learn: alphabet captured from the page")
+        return table
     }
 
     /**
      * Solves the strip-ordering captcha from any page HTML: the copy the HTTP client got, or the one
      * the WebView fetched for itself when the captcha is only shown to a real browser.
      */
-    private fun solveChallengeFromHtml(pageHtml: String, chapterUrl: String): Boolean {
+    private suspend fun solveChallengeFromHtml(
+        pageHtml: String,
+        chapterUrl: String,
+        attempt: Int = 0,
+    ): HttpCapture.CaptchaOutcome {
         val stripsContent = STRIPS_ARRAY_REGEX.find(pageHtml)?.groupValues?.get(1).orEmpty()
-        val token = TOKEN_REGEX.find(pageHtml)?.groupValues?.get(1) ?: return false
-        if (stripsContent.isEmpty()) return false
+        val token = TOKEN_REGEX.find(pageHtml)?.groupValues?.get(1) ?: run {
+            Log.w("JapscanReader", "captcha: no token in ${pageHtml.length} chars of page")
+            return HttpCapture.CaptchaOutcome.Unavailable
+        }
+        if (stripsContent.isEmpty()) {
+            Log.w("JapscanReader", "captcha: no strips in ${pageHtml.length} chars of page")
+            return HttpCapture.CaptchaOutcome.Unavailable
+        }
 
         val items = ELEMENT_REGEX.findAll(stripsContent).map {
             it.groupValues[1] to it.groupValues[2]
         }.toList()
         if (items.size != 4) {
-            Log.d("JapscanDebug", "Captcha items count is not 4: ${items.size}")
-            return false
+            Log.w("JapscanReader", "captcha: ${items.size} strips in the page, expected 4")
+            return HttpCapture.CaptchaOutcome.Unavailable
         }
-        val answers = runCatching { orderUuidsByImageVerticalityRanked(items, CAPTCHA_ATTEMPTS) }
-            .getOrDefault(emptyList())
-        if (answers.isEmpty()) return false
+        val ordered = runCatching { orderUuidsByImageVerticalityRanked(items, CAPTCHA_ATTEMPTS) }
+        ordered.exceptionOrNull()?.let {
+            Log.w("JapscanReader", "captcha: ordering threw ${it::class.java.simpleName}: ${it.message}")
+        }
+        val answers = ordered.getOrDefault(emptyList())
+        if (answers.isEmpty()) {
+            // The only silent failure there was: the strips arrived, and could not be read or ranked.
+            Log.w("JapscanReader", "captcha: the 4 strips could not be ordered")
+            return HttpCapture.CaptchaOutcome.Unavailable
+        }
         // The site counts every validation, right or wrong, and answers `too_many_requests` once a
-        // budget is spent. Hammering it is what kept a solvable captcha failing: the extension then
-        // jumped straight to the visible WebView, and the whole thing looked broken.
+        // budget is spent. Hammering it is what kept a solvable captcha failing.
         if (System.currentTimeMillis() < captchaBlockedUntil) {
-            Log.d("JapscanDebug", "Captcha rate-limited, ${(captchaBlockedUntil - System.currentTimeMillis()) / 1000}s left")
-            return false
+            Log.w(
+                "JapscanReader",
+                "captcha: rate-limited, ${(captchaBlockedUntil - System.currentTimeMillis()) / 1000}s left",
+            )
+            return HttpCapture.CaptchaOutcome.RateLimited
         }
-        // The scoring is a heuristic and the site accepts several answers per token: submit the
-        // best candidate, then the next best ones, instead of stopping at the first miss.
-        for (answer in answers) {
-            Log.d("JapscanDebug", "Captcha ordered UUIDs: $answer")
-            val accepted = runCatching {
-                val multipartBody = MultipartBody.Builder()
-                    .setType(MultipartBody.FORM)
-                    .addFormDataPart("token", token)
-                    .addFormDataPart("answer", answer.toJsonString())
-                    .build()
-
-                val captchaRequest = Request.Builder()
-                    .url("$baseUrl/validate-captcha/")
-                    .header("Referer", chapterUrl)
-                    .post(multipartBody)
-                    .build()
-
-                client.newCall(captchaRequest).execute().use { resp ->
-                    val body = resp.body.string()
-                    Log.d("JapscanDebug", "Captcha response: $body")
-                    if (CAPTCHA_RATE_LIMIT_REGEX.containsMatchIn(body)) {
-                        captchaBlockedUntil = System.currentTimeMillis() + CAPTCHA_COOLDOWN.inWholeMilliseconds
-                        Log.w("JapscanReader", "captcha rate-limited, pausing ${CAPTCHA_COOLDOWN.inWholeSeconds}s")
-                    }
-                    body.contains(CAPTCHA_SUCCESS_REGEX)
-                }
-            }.getOrDefault(false)
-            if (accepted) return true
-            // A rate limit is not a wrong answer: another candidate, or another puzzle, only spends
-            // more of the same budget.
-            if (System.currentTimeMillis() < captchaBlockedUntil) return false
+        // The site takes three answers per token and says how many are left — `Ordre incorrect. (2
+        // essai(s) restant(s))` — so a wrong order is not the end of the puzzle: the next candidate
+        // goes on the same token. Only an expired token needs another page.
+        for (candidate in answers.indices) {
+            val answer = answers[(attempt + candidate) % answers.size]
+            Log.d("JapscanReader", "captcha: ordered $answer (try ${candidate + 1}/${answers.size})")
+            // The site calls an answer too fast when it arrives sooner than a person could have read
+            // the strips, so the wait sits between seeing them and answering.
+            delay(CAPTCHA_READ_DELAY)
+            val outcome = submit(token, answer, chapterUrl)
+            if (outcome != HttpCapture.CaptchaOutcome.Wrong) return outcome
         }
-        return false
+        return HttpCapture.CaptchaOutcome.Wrong
     }
 
     /**
-     * Loads [chapterUrl] in a WebView with the hooks of one reader mode and collects the pages.
+     * Sends one order for one token, and reports what the site said about it.
      *
-     * @param[chapterUrl] Chapter URL to load.
-     * @param[urlSegment] First path segment (`manga`, `manhwa`, `manhua`, `bd`...), used by the JS.
-     * @param[isWebtoon] `true` to install the long-strip hooks, `false` for the paginated ones.
-     * @return Saved page paths, empty when the reader produced nothing.
+     * Everything the site knows is in its answer: `success`, `wrong` with the attempts left,
+     * `too_fast`, `expired`, or too many requests. Those are the five outcomes the caller acts on.
      */
-    private suspend fun capturePages(chapterUrl: String, urlSegment: String, isWebtoon: Boolean): Pair<List<String>, Boolean> {
-        // Pages travel over a loopback socket when it can be started; the bridge stays the
-        // fallback for every page the socket does not take.
-        val receiver = runCatching { PageReceiver(applicationContext.cacheDir) }
-            .onFailure { Log.w("JapscanReader", "page receiver unavailable: ${it.message}") }
-            .getOrNull()
-        val jsInterface = readerJsInterface
-        jsInterface.begin(receiver)
-        // Without this the socket capture looks idle to the watchdog and gets cut short.
-        receiver?.onPage = { jsInterface.activity.trySend(Unit) }
-        Log.d("JapscanReader", "capturePages: webtoon=$isWebtoon url=$chapterUrl")
+    private fun submit(
+        token: String,
+        answer: List<String>,
+        chapterUrl: String,
+    ): HttpCapture.CaptchaOutcome = runCatching {
+        val multipartBody = MultipartBody.Builder()
+            .setType(MultipartBody.FORM)
+            .addFormDataPart("token", token)
+            .addFormDataPart("answer", answer.toJsonString())
+            .build()
 
-        // The WebView is deliberately left to obtain and keep its own Cloudflare clearance. The
-        // probe above already spent the OkHttp one on a different TLS fingerprint, and Cloudflare
-        // burns a clearance it sees used by two clients: the first chapter worked, every later one
-        // came back as a reader with no pages.
-        val webView = withContext(Dispatchers.Main) {
-            val request = CaptureRequest(
-                chapterUrl = chapterUrl,
-                urlSegment = urlSegment,
-                isWebtoon = isWebtoon,
-                interfaceName = readerInterfaceName ?: randomString().also { readerInterfaceName = it },
-                uploadUrl = receiver?.baseUrl.orEmpty(),
-            )
-            captureRequest = request
-            redirectedTo = null
-            seenRequests.clear()
-            idleHandler.removeCallbacksAndMessages(null)
-            val view = readerWebView ?: createReaderWebView().also { readerWebView = it }
-            // Priming loads the homepage first, and the page-finished callback then navigates to
-            // the chapter. Skipping the hop has to skip the homepage load too, otherwise the
-            // driver runs on the homepage instead of the chapter.
-            // Straight to the chapter: the homepage hop it used to take was never needed, the
-            // failures it "fixed" were the site captcha, handled on its own now.
-            view.loadUrl(chapterUrl, headers.toMap())
-            view
-        }
-        try {
-            // Progress-based budget: a 160-page chapter legitimately takes minutes, so the run is
-            // only stopped after IDLE_TIMEOUT without a new page. A generous hard cap still guards
-            // against a reader that keeps emitting forever.
-            val hardDeadline = TimeSource.Monotonic.markNow() + 20.minutes
-            while (!jsInterface.done.isCompleted && hardDeadline.hasNotPassedNow()) {
-                withTimeoutOrNull(IDLE_TIMEOUT) { jsInterface.activity.receive() } ?: break
-            }
-        } finally {
-            // Japscan sets window.__poisoned when it spots a patched built-in. Log it before the
-            // WebView goes away: a poisoned page explains a silent zero-page capture.
-            //
-            // Every WebView method must run on the thread that created it. Missing the Main
-            // switch here threw a RuntimeException out of this `finally`, which discarded a
-            // perfectly captured chapter and failed the whole getPageList.
-            val probe = withTimeoutOrNull(2.seconds) {
-                runCatchingCancellable {
-                    withContext(Dispatchers.Main) {
-                        suspendCancellableCoroutine<String?> { continuation ->
-                            webView.evaluateJavascript(
-                                "JSON.stringify({poisoned:!!window.__poisoned," +
-                                    "imgs:document.images.length," +
-                                    "data:Array.prototype.filter.call(document.images,function(i){" +
-                                    "return (i.currentSrc||i.src||'').indexOf('data:image/')===0;}).length," +
-                                    "blob:Array.prototype.filter.call(document.images,function(i){" +
-                                    "return (i.currentSrc||i.src||'').indexOf('blob:')===0;}).length})",
-                            ) { value -> continuation.resume(value) }
-                        }
-                    }
-                }.onFailure { Log.w("JapscanReader", "page probe failed: ${it.message}") }.getOrNull()
-            }
-            Log.w("JapscanReader", "page probe: $probe (webtoon=$isWebtoon)")
-            // The WebView is kept for the next chapter: destroying it is what made every other
-            // capture come back as an empty shell. It is released once nothing asks for it.
-            val finished = captureRequest
-            withContext(NonCancellable + Dispatchers.Main) {
-                idleHandler.removeCallbacksAndMessages(null)
-                idleHandler.postDelayed(
-                    {
-                        if (captureRequest === finished) {
-                            runCatching { readerWebView?.destroy() }
-                            readerWebView = null
-                            captureRequest = null
-                            Log.d("JapscanReader", "reader WebView released after inactivity")
-                        }
-                    },
-                    WEBVIEW_IDLE_MS,
-                )
-            }
-            receiver?.close()
-        }
+        val captchaRequest = Request.Builder()
+            .url("$baseUrl/validate-captcha/")
+            .header("Referer", chapterUrl)
+            .post(multipartBody)
+            .build()
 
-        // A redirect is treated as an empty capture, not as a verdict: the site also redirects
-        // transiently (rate limiting, challenge), and one more attempt usually lands on the real
-        // page. getPageList only reports the chapter as gone once every attempt hit it.
-        redirectedTo?.let { finalUrl -> Log.w("JapscanReader", "capture redirected to $finalUrl, treating it as empty") }
-        val captured = receiver?.snapshot().orEmpty() + jsInterface.snapshot()
-        val completed = jsInterface.done.isCompleted
+        client.newCall(captchaRequest).execute().use { response ->
+            val body = response.body.string()
+            Log.d("JapscanReader", "captcha: answer said ${body.take(160)}")
+            when {
+                CAPTCHA_SUCCESS_REGEX.containsMatchIn(body) -> HttpCapture.CaptchaOutcome.Accepted
+                CAPTCHA_TOO_FAST_REGEX.containsMatchIn(body) -> HttpCapture.CaptchaOutcome.TooFast
+                CAPTCHA_EXPIRED_REGEX.containsMatchIn(body) -> HttpCapture.CaptchaOutcome.Expired
+                CAPTCHA_RATE_LIMIT_REGEX.containsMatchIn(body) -> {
+                    captchaBlockedUntil = System.currentTimeMillis() + CAPTCHA_COOLDOWN.inWholeMilliseconds
+                    Log.w(
+                        "JapscanReader",
+                        "captcha: rate-limited, pausing ${CAPTCHA_COOLDOWN.inWholeSeconds}s",
+                    )
+                    HttpCapture.CaptchaOutcome.RateLimited
+                }
+                else -> HttpCapture.CaptchaOutcome.Wrong
+            }
+        }
+    }.getOrElse {
+        Log.w("JapscanReader", "captcha: validation failed: ${it.message}")
+        HttpCapture.CaptchaOutcome.Unavailable
+    }
+
+    private fun dropAt(paths: List<String>, index: Int): List<String> {
         Log.d(
             "JapscanReader",
-            "capturePages end: captured=${captured.size} done=$completed webtoon=$isWebtoon",
+            "http: dropped ${paths[index].substringAfterLast('/')} at ${index + 1} " +
+                "(${paths.size - 1} pages kept)",
         )
-        return captured to completed
-    }
-
-    // A manual WebView instead of runWebView: the long-strip reader needs a forced desktop-sized
-    // viewport, otherwise it only renders one tile per page.
-    @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
-    private fun createReaderWebView(): WebView = WebView(applicationContext).apply {
-        settings.domStorageEnabled = true
-        settings.javaScriptEnabled = true
-        settings.blockNetworkImage = false
-        // Keep the UA matched to the rest of the traffic so Cloudflare doesn't challenge again;
-        // the desktop appearance the descrambler needs is faked at the JS layer.
-        settings.userAgentString = headers["User-Agent"]
-        setLayerType(View.LAYER_TYPE_SOFTWARE, null)
-        // A WebView that is never attached to a window gets a waived renderer, and the reader's
-        // bootstrap is throttled hard enough that it never mounts within the capture window.
-        setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
-        if (captureRequest?.isWebtoon == true) {
-            settings.useWideViewPort = true
-            settings.loadWithOverviewMode = false
-            measure(
-                View.MeasureSpec.makeMeasureSpec(WEBVIEW_VIEWPORT_WIDTH, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(WEBVIEW_VIEWPORT_HEIGHT, View.MeasureSpec.EXACTLY),
-            )
-            layout(0, 0, WEBVIEW_VIEWPORT_WIDTH, WEBVIEW_VIEWPORT_HEIGHT)
-        }
-        addJavascriptInterface(readerJsInterface, readerInterfaceName!!)
-
-        // The renderer's own explanation of a failed request (CSP, mixed content, ...) is the only
-        // way to tell those apart from a socket that is simply not listening.
-        webChromeClient = object : WebChromeClient() {
-            override fun onConsoleMessage(message: ConsoleMessage): Boolean {
-                val text = message.message()
-                if (text.contains("Mixed Content", true) || text.contains("Refused to", true) ||
-                    text.contains("127.0.0.1", true) || text.contains("localhost", true)
-                ) {
-                    Log.w("JapscanReader", "console: $text (${message.sourceId()}:${message.lineNumber()})")
-                }
-                return true
-            }
-        }
-
-        webViewClient = object : WebViewClient() {
-            // The reader pulls rotating ad hosts whose modals break the detached descrambler,
-            // so only the origins the reader needs are allowed. Every blocked host is logged once:
-            // an over-eager allowlist is invisible otherwise, and it looks exactly like a chapter
-            // whose reader never mounts.
-            val blockedHosts = Collections.synchronizedSet(mutableSetOf<String>())
-
-            override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest): WebResourceResponse? {
-                val host = request.url.host ?: return null
-                // The page receiver lives on loopback; blocking it would break our own uploads.
-                if (host == LOOPBACK_HOST) return null
-                if (ALLOWED_HOSTS.any { host == it || host.endsWith(".$it") }) {
-                    val path = request.url.encodedPath ?: ""
-                    if (!request.isForMainFrame && path.isNotEmpty() && !path.startsWith("/uploads/") &&
-                        seenRequests.size < 40 && seenRequests.add(path)
-                    ) {
-                        Log.d("JapscanReader", "req: $path")
-                    }
-                }
-                return if (ALLOWED_HOSTS.any { host == it || host.endsWith(".$it") }) {
-                    null
-                } else {
-                    if (blockedHosts.add(host)) {
-                        Log.d("JapscanReader", "blocked host: $host${request.url.path}")
-                    }
-                    // A null body keeps some WebView builds pending, stalling the capture
-                    WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
-                }
-            }
-
-            override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
-                super.onPageStarted(view, url, favicon)
-                val request = captureRequest ?: return
-                view?.evaluateJavascript(ACLIB_STUB, null)
-                view?.evaluateJavascript(
-                    if (request.isWebtoon) webtoonHooks(request.interfaceName) else paginatedHook(request.interfaceName),
-                    null,
-                )
-            }
-
-            override fun onPageFinished(view: WebView?, url: String?) {
-                super.onPageFinished(view, url)
-                // Keep the detached WebView's JS timers running
-                view?.onResume()
-                view?.resumeTimers()
-                val request = captureRequest ?: return
-                // The browser is the only thing that follows the site's redirects now, so this is
-                // where a dead chapter (whose URL lands on the manga page) is detected.
-                if (url != null && !url.trimEnd('/').equals(request.chapterUrl.trimEnd('/'), ignoreCase = true)) {
-                    redirectedTo = url
-                }
-                val driver = if (request.isWebtoon) {
-                    webtoonDriver(request.interfaceName, request.urlSegment)
-                } else {
-                    paginatedDriver(request.interfaceName, request.uploadUrl)
-                }
-                view?.evaluateJavascript(driver, null)
-            }
-        }
-
-        // No load here: the caller starts the warmup navigation so it can rearm the state first.
-    }
-
-    // Spooled pages must outlive the chapter being read (the reader may re-request them or
-    // preload the next chapter), so only files older than a day are reaped.
-
-    /** Short-lived page list of a chapter, so a read followed by a download captures it once. */
-    private data class CachedChapterPages(val paths: List<String>, val savedAt: Long)
-
-    private val pageListCache = object : LinkedHashMap<String, CachedChapterPages>(16, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CachedChapterPages>): Boolean = size > PAGE_LIST_CACHE_SIZE
-    }
-
-    /** Returns the cached page files for [chapterUrl], dropping the entry when stale or gone. */
-    private fun cachedPageList(chapterUrl: String): List<String>? = synchronized(pageListCache) {
-        val entry = pageListCache[chapterUrl] ?: return null
-        val expired = System.currentTimeMillis() - entry.savedAt > PAGE_LIST_CACHE_TTL_MS
-        val missing = entry.paths.any { !File(it).exists() }
-        if (expired || missing) {
-            pageListCache.remove(chapterUrl)
-            return null
-        }
-        entry.paths
-    }
-
-    /** Stores [paths] for [chapterUrl], evicting the least recently used chapter. */
-    private fun rememberPageList(chapterUrl: String, paths: List<String>) = synchronized(pageListCache) {
-        pageListCache[chapterUrl] = CachedChapterPages(paths, System.currentTimeMillis())
-        Log.d("JapscanReader", "page list cached for $chapterUrl (${paths.size} pages)")
-    }
-
-    // The sweep only reclaims day-old spool files, so running it on every chapter open is pure
-    // directory churn.
-    @Volatile
-    private var lastSweepAt = 0L
-
-    private fun sweepPageCache(cacheDir: File) {
-        val now = System.currentTimeMillis()
-        if (now - lastSweepAt < PAGE_CACHE_SWEEP_INTERVAL_MS) return
-        lastSweepAt = now
-        val cutoff = now - 24.hours.inWholeMilliseconds
-        cacheDir.listFiles()?.forEach {
-            if (it.name.startsWith(CACHE_FILE_PREFIX) && it.lastModified() < cutoff) it.delete()
-        }
+        return paths.filterIndexed { position, _ -> position != index }
     }
 
     /**
-     * Receives pages over a loopback socket instead of the JS bridge.
+     * Drops the entry the payload marks, once the CDN has said it does not exist.
      *
-     * The bridge only transports `String`, so a page has to be base64 encoded on the JS side and
-     * copied into a Java string: ~21 ms and ~750 KB of allocations per page, of which only 3 ms is
-     * actual decoding and writing. Posting the Blob straight to a local socket ships the same bytes
-     * in one copy.
-     *
-     * The port is ephemeral and the URL carries the page index, so page order does not depend on
-     * call order. Every failure is non-fatal: the driver falls back to the bridge.
+     * The name of the field belongs to the site's build, and a build is free to give that name to
+     * something else: a remembered name that lies would remove a page of the chapter, silently. The
+     * question is therefore asked once per build — the answer is kept — and only a 404 drops
+     * anything. A page keeps itself, and a refusal keeps it too.
      */
-    private class PageReceiver(private val cacheDir: File) : Closeable {
-        // A random suffix: two downloads started in the same millisecond would otherwise write
-        // the same files and overwrite each other's pages.
-        private val sessionTag = "$CACHE_FILE_PREFIX${System.currentTimeMillis()}-${UUID.randomUUID()}"
-
-        // The reader fires its uploads back to back, several of them before the previous reply
-        // lands: a small backlog drops connections and the pages are lost, so accept generously
-        // and serve each connection on its own thread.
-        private val server = ServerSocket(0, 64, InetAddress.getByName("127.0.0.1"))
-        private val received = mutableListOf<File>()
-
-        @Volatile
-        private var running = true
-
-        /** Called after every received page: the socket path must still feed the idle watchdog. */
-        @Volatile
-        var onPage: (() -> Unit)? = null
-
-        val baseUrl: String = "http://127.0.0.1:${server.localPort}"
-
-        private val pool = java.util.concurrent.Executors.newFixedThreadPool(4) { runnable ->
-            Thread(runnable, "japscan-page").apply { isDaemon = true }
+    private suspend fun verifyMarked(paths: List<String>, index: Int, path: String): List<String> {
+        if (preferences.getBoolean(HONEYPOT_VERIFIED, false)) return dropAt(paths, index)
+        val exists = httpCapture.pageExists(path, cacheBuster())
+        Log.d("JapscanReader", "http: checking the entry the payload marks: exists=$exists")
+        if (exists == false) {
+            preferences.edit().putBoolean(HONEYPOT_VERIFIED, true).apply()
+            return dropAt(paths, index)
         }
-
-        private val worker = Thread(
-            {
-                while (running) {
-                    try {
-                        val socket = server.accept()
-                        pool.execute { socket.use { readPage(it) } }
-                    } catch (e: Exception) {
-                        if (running) Log.w("JapscanReader", "receiver: ${e.message}")
-                    }
-                }
-            },
-            "japscan-pages",
-        ).apply {
-            isDaemon = true
-            start()
-        }
-
-        private fun readPage(socket: Socket) {
-            socket.soTimeout = SOCKET_TIMEOUT_MS
-            val input = socket.getInputStream().buffered()
-            val requestLine = readLine(input) ?: return
-            var contentLength = -1
-            while (true) {
-                val header = readLine(input) ?: break
-                if (header.isEmpty()) break
-                if (header.startsWith("Content-Length:", ignoreCase = true)) {
-                    contentLength = header.substringAfter(':').trim().toIntOrNull() ?: -1
-                }
-            }
-            // A Blob body is not a "simple" request, so the browser sends a CORS preflight
-            // first; answering it here is what lets the upload through.
-            if (requestLine.substringBefore(' ').equals("OPTIONS", ignoreCase = true)) {
-                reply(socket, 204)
-                return
-            }
-            val index = requestLine.split(' ').getOrNull(1)?.substringAfterLast('/')?.toIntOrNull()
-            if (index == null || contentLength <= 0) {
-                reply(socket, 400)
-                return
-            }
-            val file = File(cacheDir, "$sessionTag-$index.bin")
-            FileOutputStream(file).use { out -> copyExactly(input, out, contentLength) }
-            synchronized(received) { received.add(file) }
-            onPage?.invoke()
-            reply(socket, 204)
-        }
-
-        // One buffer per connection thread: the receiver serves several sockets at once, and a
-        // shared buffer would interleave their bytes into each other's pages.
-        private val copyBuffer = ThreadLocal.withInitial { ByteArray(64 * 1024) }
-
-        private fun copyExactly(input: InputStream, out: OutputStream, length: Int) {
-            val buffer = copyBuffer.get()
-
-            var remaining = length
-            while (remaining > 0) {
-                val read = input.read(buffer, 0, minOf(buffer.size, remaining))
-                if (read < 0) return
-                out.write(buffer, 0, read)
-                remaining -= read
-            }
-        }
-
-        private fun readLine(input: InputStream): String? {
-            val line = ByteArrayOutputStream(256)
-            while (true) {
-                val byte = input.read()
-                if (byte < 0) return if (line.size() == 0) null else line.toString("ISO-8859-1")
-                if (byte == '\n'.code) return line.toString("ISO-8859-1").removeSuffix("\r")
-                line.write(byte)
-                if (line.size() > MAX_HEADER_LINE) return null
-            }
-        }
-
-        private fun reply(socket: Socket, code: Int) {
-            runCatching {
-                val reason = if (code == 204) "No Content" else "Bad Request"
-                socket.getOutputStream().apply {
-                    write(
-                        (
-                            "HTTP/1.1 $code $reason\r\n" +
-                                "Access-Control-Allow-Origin: *\r\n" +
-                                "Access-Control-Allow-Methods: POST, OPTIONS\r\n" +
-                                "Access-Control-Allow-Headers: *\r\n" +
-                                // Without this the browser re-asks before every page, turning each
-                                // upload into two round trips.
-                                "Access-Control-Max-Age: 86400\r\n" +
-                                "Content-Length: 0\r\n" +
-                                "Connection: close\r\n\r\n"
-                            ).toByteArray(),
-                    )
-                    flush()
-                }
-            }
-        }
-
-        /** Drops every page received so far, so a retry starts from a clean slate. */
-        fun clear() {
-            synchronized(received) {
-                received.forEach { runCatching { it.delete() } }
-                received.clear()
-            }
-        }
-
-        /** Received files in page order, with an exact repeat of the previous page dropped. */
-        fun snapshot(): List<String> {
-            val ordered = synchronized(received) {
-                received.sortedBy { it.name.substringAfterLast('-').substringBefore('.').toIntOrNull() ?: 0 }
-            }
-            val paths = ArrayList<String>(ordered.size)
-            // The reader creates a page twice on some renders, and the copy is not always next to
-            // the original: a duplicate that lands later consumes an index, shifts the whole
-            // chapter and leaves a page more than the site announces. Fingerprint every file and
-            // keep the first copy of each, wherever it landed.
-            val seen = HashMap<String, File>(ordered.size)
-            for (file in ordered) {
-                val key = fingerprint(file)
-                val first = key?.let(seen::get)
-                if (first != null) {
-                    Log.d("JapscanReader", "receiver: dropped ${file.name}, duplicate of ${first.name}")
-                    file.delete()
-                    continue
-                }
-                if (key != null) seen[key] = file
-                paths.add(file.absolutePath)
-            }
-            return paths
-        }
-
-        // Size plus the first and last 64 KiB: a byte-identical page matches on all three, while
-        // two real pages of a chapter differ in at least one of them. Reading the whole file would
-        // cost 250 MB on a 165-page chapter.
-        private fun fingerprint(file: File): String? = runCatching {
-            val length = file.length()
-            if (length <= 0L) return@runCatching null
-            val digest = java.security.MessageDigest.getInstance("SHA-256")
-            val buffer = ByteArray(DUPLICATE_SAMPLE)
-            file.inputStream().use { input ->
-                val read = input.read(buffer)
-                if (read > 0) digest.update(buffer, 0, read)
-            }
-            if (length > 2L * DUPLICATE_SAMPLE) {
-                java.io.RandomAccessFile(file, "r").use { random ->
-                    random.seek(length - DUPLICATE_SAMPLE)
-                    val read = random.read(buffer)
-                    if (read > 0) digest.update(buffer, 0, read)
-                }
-            }
-            length.toString() + ":" + digest.digest().joinToString("") { "%02x".format(it) }
-        }.getOrNull()
-
-        override fun close() {
-            running = false
-            runCatching { server.close() }
-            pool.shutdownNow()
-        }
-
-        private companion object {
-            private const val SOCKET_TIMEOUT_MS = 10_000
-            private const val MAX_HEADER_LINE = 8 * 1024
-            private const val DUPLICATE_SAMPLE = 64 * 1024
-        }
+        Log.w(
+            "JapscanReader",
+            "http: the marked entry ${if (exists == true) "is a page" else "could not be checked"}, " +
+                "keeping it",
+        )
+        return paths
     }
 
-    private fun randomString(length: Int = 10): String = buildString(length) {
-        repeat(length) { append(INTERFACE_NAME_CHARS.random()) }
-    }
+    /**
+     * Which entry the payload marks as not being a page, or `null` when it marks none.
+     *
+     * The payload names it under a key whose name belongs to the site's build — `p461` today,
+     * `p6cc` in an earlier one — so the name is learned instead of written down. A chapter whose
+     * list is alone in its file type tells both the index and, among the numbers the payload holds,
+     * which keys could be carrying it. The index is drawn afresh for every load, so a key that is
+     * wrong stops matching on the next chapter: the candidates are narrowed until one is left.
+     */
+    private fun markedIndex(numbers: Map<String, Int>, paths: List<String>): Int? {
+        val lone = loneSuffixIndex(paths)
 
-    private class JsInterface(private val cacheDir: File) {
-        // Recreated per capture: a CompletableDeferred completes once, and the WebView that owns
-        // this interface is now reused across chapters.
-        @Volatile
-        var done = CompletableDeferred<Unit>()
-
-        val activity = Channel<Unit>(Channel.CONFLATED)
-
-        @Volatile
-        private var receiver: PageReceiver? = null
-
-        /** Set when the WebView landed on the site's own captcha page during this capture. */
-        @Volatile
-        var captchaSeen = false
-
-        /** Set when the WebView was stopped by a Cloudflare challenge instead. */
-        @Volatile
-        var cloudflareSeen = false
-
-        /** The captcha page as the WebView saw it, so the same solver can run on it. */
-        @Volatile
-        var captchaPageHtml: String? = null
-
-        private val savedPaths: MutableList<String> = Collections.synchronizedList(mutableListOf())
-
-        // Fresh per capture: reusing the previous tag would overwrite pages the reader or the
-        // downloader still has open.
-        @Volatile
-        private var sessionTag = "$CACHE_FILE_PREFIX${System.currentTimeMillis()}-${UUID.randomUUID()}"
-
-        fun snapshot(): List<String> = synchronized(savedPaths) { savedPaths.toList() }
-
-        /** Rearms this interface for a new chapter. */
-        fun begin(receiver: PageReceiver?) {
-            done = CompletableDeferred()
-            captchaSeen = false
-            cloudflareSeen = false
-            captchaPageHtml = null
-            this.receiver = receiver
-            sessionTag = "$CACHE_FILE_PREFIX${System.currentTimeMillis()}-${UUID.randomUUID()}"
-            synchronized(savedPaths) { savedPaths.clear() }
-            // Drop anything the previous chapter's driver left queued.
-            while (activity.tryReceive().isSuccess) { }
-        }
-
-        @JavascriptInterface
-        @Suppress("UNUSED")
-        fun savePage(payload: String) {
-            activity.trySend(Unit)
-            // The JS side strips the `data:image/…;base64,` header, so the payload is decoded as
-            // it arrives: no ~700 KB copy per page on the Java heap. A data URI is still accepted.
-            val base64 = if (payload.startsWith("data:")) payload.substring(payload.indexOf(',') + 1) else payload
-            if (base64.isEmpty()) {
-                Log.d("JapscanReader", "savePage: empty payload")
-                return
+        // The name the payload gives the entry to drop is the shortest of its keys, and the only one
+        // of four characters: every other key has five, or starts with `_` and carries something
+        // else. Narrowed to the numbers, then to the ones that can be a position, it is alone.
+        val fourChar = numbers.keys
+            .filter { it.length == FOUR_CHAR && it.first() != '_' }
+            .filter { numbers.getValue(it) >= 0 && numbers.getValue(it) < paths.size }
+        Log.d(
+            "JapscanReader",
+            "http: four-char rule: ${numbers.size} numbers, ${fourChar.size} of four characters " +
+                "in range${fourChar.joinToString("") { " $it=${numbers.getValue(it)}" }}",
+        )
+        if (fourChar.size == 1) {
+            val name = fourChar.single()
+            val value = numbers.getValue(name)
+            if (lone != null && lone != value) {
+                Log.w("JapscanReader", "http: four-char rule says $value, the lone type says $lone")
             }
-            runCatching {
-                val startedAt = System.nanoTime()
-                val bytes = Base64.decode(base64, Base64.DEFAULT)
-                val decodedAt = System.nanoTime()
-                synchronized(savedPaths) {
-                    val file = File(cacheDir, "$sessionTag-${savedPaths.size}.bin")
-                    file.writeBytes(bytes)
-                    val writtenAt = System.nanoTime()
-                    savedPaths.add(file.absolutePath)
-                    // One line per 25 pages: the driver logs the aggregate at the end.
-                    if (savedPaths.size % 25 == 0) {
-                        Log.d(
-                            "JapscanReader",
-                            "savePage: page ${savedPaths.size} (${bytes.size} bytes, " +
-                                "decode=${(decodedAt - startedAt) / 1_000_000}ms " +
-                                "write=${(writtenAt - decodedAt) / 1_000_000}ms " +
-                                "chars=${payload.length})",
-                        )
-                    }
+            preferences.edit().putString(HONEYPOT_KEY, name).apply()
+            return value
+        }
+        // Nothing, or more than one: the rule has failed for this build. While it is being tried, the
+        // chapter fails with the numbers that broke it — a fallback that works quietly is exactly
+        // what would hide a broken rule for months.
+        val detail = numbers.entries.joinToString(" ") { "${it.key}=${it.value}" }
+        val message = "Japscan: the four-char rule left ${fourChar.size} candidate(s) — $detail"
+        Log.e("JapscanReader", "http: $message")
+        if (FOUR_CHAR_STRICT) throw IllegalStateException(message)
+
+        preferences.getString(HONEYPOT_KEY, null)?.let { learned ->
+            val value = numbers[learned]?.takeIf { it >= 0 && it < paths.size }
+            if (value != null) {
+                if (lone != null && lone != value) {
+                    Log.w("JapscanReader", "http: the payload marks $value but the lone type marks $lone")
                 }
-            }.onFailure { Log.w("JapscanReader", "savePage failed: ${it.message}") }
-        }
-
-        @JavascriptInterface
-        @Suppress("UNUSED")
-        fun resetPages() {
-            synchronized(savedPaths) {
-                savedPaths.forEach { runCatching { File(it).delete() } }
-                savedPaths.clear()
+                return value
             }
-            receiver?.clear()
-            Log.d("JapscanReader", "resetPages: cache cleared")
+            preferences.edit().remove(HONEYPOT_KEY).remove(HONEYPOT_CANDIDATES).apply()
+            Log.w("JapscanReader", "http: the payload no longer carries $learned, learning again")
         }
 
-        @JavascriptInterface
-        @Suppress("UNUSED")
-        fun captchaNeeded() {
-            captchaSeen = true
-            activity.trySend(Unit)
+        if (lone != null) {
+            val inRange = numbers.filterValues { it >= 0 && it < paths.size }
+            val matching = inRange.filterValues { it == lone }.keys
+                .sortedWith(compareBy<String> { it.length }.thenBy { it })
+            if (matching.isNotEmpty()) {
+                val known = preferences.getStringSet(HONEYPOT_CANDIDATES, emptySet()).orEmpty()
+                val settled = if (known.isEmpty()) matching.take(1).toSet() else matching intersect known
+                if (settled.size == 1) {
+                    val name = settled.single()
+                    preferences.edit()
+                        .putString(HONEYPOT_KEY, name)
+                        .putStringSet(HONEYPOT_CANDIDATES, settled)
+                        .apply()
+                    Log.d("JapscanReader", "http: the entry of the lone type is named by $name, remembered")
+                    return numbers.getValue(name)
+                }
+                preferences.edit().putStringSet(HONEYPOT_CANDIDATES, settled).apply()
+            }
         }
-
-        @JavascriptInterface
-        @Suppress("UNUSED")
-        fun cloudflareNeeded() {
-            cloudflareSeen = true
-            activity.trySend(Unit)
-        }
-
-        @JavascriptInterface
-        @Suppress("UNUSED")
-        fun captchaPage(html: String) {
-            captchaPageHtml = html
-            activity.trySend(Unit)
-        }
-
-        @JavascriptInterface
-        @Suppress("UNUSED")
-        fun keepAlive() {
-            activity.trySend(Unit)
-        }
-
-        @JavascriptInterface
-        @Suppress("UNUSED")
-        fun log(message: String) {
-            Log.d("JapscanReader", message)
-        }
-
-        @JavascriptInterface
-        @Suppress("UNUSED")
-        fun passDone() {
-            done.complete(Unit)
-            activity.trySend(Unit)
-        }
+        return numbers[HONEYPOT_INDEX]?.takeIf { it >= 0 && it < paths.size }
     }
+
+    /**
+     * The entry that is alone in its file type, or `null`.
+     *
+     * A chapter's pages are all the same type — six loads of one chapter, thirty-three pages each,
+     * were `.jpg` every time. The entry the site injects is written with a type drawn at random, so
+     * when the draw lands on another one that entry is the only one of its kind, and the only one
+     * that ever is. It is the free half of the rule: the other half is the draw landing on the type
+     * the chapter already uses, which nothing in the list gives away.
+     */
+    private fun loneSuffixIndex(paths: List<String>): Int? {
+        if (paths.size < 3) return null
+        val bySuffix = paths.groupBy { it.substringAfterLast('/').substringAfterLast('.', "") }
+        if (bySuffix.size != 2) return null
+        val lone = bySuffix.entries.firstOrNull { it.value.size == 1 } ?: return null
+        return paths.indexOf(lone.value.single()).takeIf { it >= 0 }
+    }
+
+    /**
+     * Turns a page list into the pages the reader shows.
+     *
+     * A fresh buster per open: the CDN caches a 403 per path, and the site's own reader asks for a
+     * new one each time for exactly that reason.
+     */
+    private fun pagesOf(paths: List<String>): List<Page> {
+        val buster = cacheBuster()
+        servedPageCount = paths.size
+        synchronized(servedPages) {
+            servedPages.clear()
+            paths.forEachIndexed { index, path -> servedPages[path] = index + 1 }
+        }
+        return paths.mapIndexed { index, path -> Page(index, imageUrl = httpCapture.url(path, buster)) }
+    }
+
+    /**
+     * Everything one page request needs, in one place.
+     *
+     * A chapter announces one entry the CDN does not serve — the site shows that chapter with a
+     * page less. A downloader reads the 404 as a broken chapter and stops, the reader as a page
+     * that will not load and waits. Retrying first, then answering with an empty page, keeps both
+     * going; the empty page costs one blank sheet, which is what the site itself shows.
+     */
+    private fun interceptPage(chain: Interceptor.Chain): Response {
+        val request = chain.request()
+        // A page is recognised by its address, not by the host that serves it: the paths of a chapter
+        // are the only ones this source hands out, whichever `c1.`-to-`c9.` host the site is using
+        // today. A request for anything else is left alone.
+        val number = pageNumber(request.url.encodedPath) ?: return chain.proceed(request)
+
+        // The image host answers its 403 page to a request that does not say where it comes from:
+        // every page of a chapter is served only to a reader of that chapter. The referer is the
+        // chapter itself, which is what the site's own reader sends.
+        val page = request.newBuilder()
+            .header("Referer", currentChapter)
+            // What a browser sends for an image in a page. Without them the request is a bare client
+            // fetch to a host that guards its images, and it is answered with Cloudflare's block page
+            // — `cf-csp-endpoint` in the headers is that page, not the site's own 403.
+            .header("Accept", "image/avif,image/webp,image/apng,image/*,*/*;q=0.8")
+            .header("Sec-Fetch-Dest", "image")
+            .header("Sec-Fetch-Mode", "no-cors")
+            .header("Sec-Fetch-Site", "same-site")
+            .build()
+
+        val total = servedPageCount
+        var attempt = 0
+        var response = chain.proceed(page)
+        // The CDN serves a miss it keeps for a short while, and the first 404 of a chapter is usually
+        // not the entry the list carries: a page that answers nothing once answers the next time.
+        while (response.code == 404 && attempt < PAGE_RETRIES) {
+            attempt++
+            response.close()
+            // The interceptor runs on an OkHttp worker: a short blocking pause is the honest way to
+            // space two attempts out.
+            Thread.sleep(300L * attempt)
+            // The 404 is one Cloudflare kept: `cf-cache-status: HIT` with an eight-day lifetime, so
+            // asking for the same address again answers the same thing. A new token asks origin.
+            val retried = page.newBuilder()
+                .url(page.url.newBuilder().setQueryParameter(CACHE_BUSTER_PARAM, cacheBuster()).build())
+                .build()
+            Log.d("JapscanReader", "http: page $number/$total answered 404, retry $attempt on a new token")
+            response = chain.proceed(retried)
+        }
+        if (PAGE_TRACE) tracePage(number, total, request.url.encodedPath, response)
+        if (response.isSuccessful) return response
+
+        // Anything that is not an image is worth saying out loud: a page the CDN refuses is the one
+        // failure the reader shows and the log used to hide.
+        Log.w(
+            "JapscanReader",
+            "http: page $number/$total answered ${response.code} " +
+                "(${request.url.encodedPath.substringAfterLast('/')}, ${request.url.encodedQuery})",
+        )
+        // A page that does not exist is replaced by an empty image: the chapter is complete, the
+        // entry was never one of its pages. A refusal is another matter — the page exists, the site
+        // would not answer — and an empty image there would pass for a real page. The refusal is
+        // returned as it stands, so the reader shows it and the download retries it.
+        if (response.code != 404) {
+            Log.w(
+                "JapscanReader",
+                "http: page $number/$total refused (${response.code}), left as an error",
+            )
+            return response
+        }
+        Log.w("JapscanReader", "http: page $number/$total does not exist, blank instead")
+        return blankPage(response)
+    }
+
+    /**
+     * Replaces a body the CDN does not have with an empty image.
+     *
+     * The headers of the 404 describe the body of the 404: kept, they announce a length and an
+     * encoding the replacement does not have, and the reader chokes on the stream.
+     */
+    private fun blankPage(response: Response): Response = response.newBuilder()
+        .code(200)
+        .message("OK")
+        .removeHeader("Content-Length")
+        .removeHeader("Content-Encoding")
+        .removeHeader("Transfer-Encoding")
+        .header("Content-Type", "image/png")
+        .header("Content-Length", BLANK_PAGE.size.toString())
+        .body(BLANK_PAGE.toResponseBody("image/png".toMediaType()))
+        .build()
+
+    /** The number of the page at [path], or `null` when this source never handed that address out. */
+    private fun pageNumber(path: String): Int? = synchronized(servedPages) {
+        servedPages.entries.firstOrNull { (known, _) -> path.endsWith(known) || known.endsWith(path) }?.value
+    }
+
+    /**
+     * One line per page the reader asks for.
+     *
+     * A chapter that stops mid-way has to be diagnosable from the log alone: which page, what the
+     * CDN answered, how big it was, and every header it came with — the extension of the address
+     * included, because a chapter does not write all of its pages the same way.
+     */
+    private fun tracePage(number: Int, total: Int, path: String, response: Response) {
+        val suffix = path.substringAfterLast('/').substringAfterLast('.', "(none)")
+        Log.d(
+            "JapscanReader",
+            "http: page $number/$total .$suffix -> ${response.code} " +
+                "${response.header("Content-Type") ?: "?"} ${response.body.contentLength()}B " +
+                "headers={${response.headers.joinToString("; ") { "${it.first}=${it.second}" }}}",
+        )
+    }
+
+    /** A per-request token the CDN uses to keep its own cache out of the way. */
+    private fun cacheBuster(): String = Integer.toHexString(CACHE_BUSTER.nextInt(0x10000))
 
     override fun setupPreferenceScreen(screen: PreferenceScreen) {
         ListPreference(screen.context).apply {
@@ -1175,65 +919,133 @@ abstract class Japscan :
         private val CHAPTER_NUM_REGEX = Regex("""(?i)chapitre\s+([\d.]+)""")
         private val NON_NUMBER_REGEX = Regex("[^0-9.]+")
         private val CAPTCHA_SUCCESS_REGEX = Regex(""""success":\s*true""")
+        private val CAPTCHA_TOO_FAST_REGEX = Regex("""too_fast|Trop rapide""")
+        private val CAPTCHA_EXPIRED_REGEX = Regex("""expired|expir""")
         private val CAPTCHA_RATE_LIMIT_REGEX = Regex("""too_many_requests|Trop de tentatives""")
 
         /** The site refuses for a minute after a burst; its own message is the only clock we have. */
         private val CAPTCHA_COOLDOWN = 60.seconds
 
-        /** How many cooldowns getPageList waits out before handing the captcha to the user. */
+        /** How many cooldowns getPageList waits out before handing the chapter over to the reader. */
         private const val CAPTCHA_COOLDOWN_ROUNDS = 3
         private val DATE_FORMAT = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.US)
         private val PARIS = ZoneId.of("Europe/Paris")
 
         private const val SHOW_SPOILER_CHAPTERS_TITLE = "Les chapitres en Anglais ou non traduit sont upload en tant que \" Spoilers \" sur Japscan"
         private const val SHOW_SPOILER_CHAPTERS = "JAPSCAN_SPOILER_CHAPTERS"
-        private val STRIPS_ARRAY_REGEX = """(?:strips|"[a-f0-9]{6}")\s*:\s*(\[[^\]]*\])""".toRegex()
-        private val ELEMENT_REGEX = """\{\s*"uuid"\s*:\s*"([^"]+)"\s*,\s*"src"\s*:\s*"([^"]*)"\s*\}""".toRegex()
-        private val TOKEN_REGEX = """(?:token|"[a-f0-9]{6}")\s*:\s*"([0-9a-fA-F]{64})"""".toRegex()
 
-        // A const string instead of ('a'..'z') + ('A'..'Z'): a CharRange is an Iterable, not a
-        // Collection, so the plus fell back to the iterating overload.
-        private const val INTERFACE_NAME_CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
-
-        private const val CACHE_HOST = "japscan-cache.local"
-        private const val LOOPBACK_HOST = "127.0.0.1"
-        private const val CACHE_FILE_PREFIX = "japscan-"
-
-        /** How long a captured page list is reused (read then download). */
-        private const val PAGE_LIST_CACHE_TTL_MS = 15 * 60 * 1000L
-
-        /** Maximum number of chapters kept in the page list cache. */
-        private const val PAGE_LIST_CACHE_SIZE = 30
-
-        /** Minimum delay between two sweeps of the spool directory. */
-        private const val PAGE_CACHE_SWEEP_INTERVAL_MS = 60 * 60 * 1000L
-        private val IDLE_TIMEOUT = 10.seconds
-
-        /** Pauses before re-capturing a chapter the site answered with an empty reader. */
-        private val CAPTURE_BACKOFF = listOf(5.seconds, 15.seconds, 45.seconds)
-
-        /** How long the shared reader WebView is kept once no capture is using it. */
-        private const val WEBVIEW_IDLE_MS = 5 * 60 * 1000L
+        /**
+         * The pause between seeing the strips and answering them.
+         *
+         * The site refuses an answer that comes too soon after the page — the source used to answer
+         * in under a hundred milliseconds and was refused every time. Three hundred is enough for the
+         * site and short enough that a chapter is not held up by it.
+         */
+        private val CAPTCHA_READ_DELAY = 700.milliseconds
 
         /** Candidate orders submitted for one captcha, best first. */
         private const val CAPTCHA_ATTEMPTS = 3
 
-        /** Fresh captchas tried (by reloading the chapter) before handing over to the user. */
-        private const val CAPTCHA_REFRESH_ATTEMPTS = 3
+        private val STRIPS_ARRAY_REGEX = """(?:strips|"[a-f0-9]{6}")\s*:\s*(\[[^\]]*\])""".toRegex()
+        private val ELEMENT_REGEX = """\{\s*"uuid"\s*:\s*"([^"]+)"\s*,\s*"src"\s*:\s*"([^"]*)"\s*\}""".toRegex()
+        private val TOKEN_REGEX = """(?:token|"[a-f0-9]{6}")\s*:\s*"([0-9a-fA-F]{64})"""".toRegex()
 
-        // Under ~1280px wide the long-strip reader lazy-loads tiles on scroll, which a detached
-        // WebView can't trigger; above it every tile host is created upfront.
-        private const val WEBVIEW_VIEWPORT_WIDTH = 1920
-        private const val WEBVIEW_VIEWPORT_HEIGHT = 16384
+        /** The site's domain; the image CDN is a `c<N>` host on it, and that host rotates. */
+        private const val SITE_DOMAIN = "japscan.foo"
 
-        private val ALLOWED_HOSTS = listOf(
-            "japscan.foo",
-            "cdnjs.cloudflare.com",
-            "code.jquery.com",
-            "cdn.jsdelivr.net",
-            "fonts.googleapis.com",
-            "fonts.gstatic.com",
-            "challenges.cloudflare.com",
-        )
+        /** Host serving the chapter illustrations. */
+        private const val CDN_HOST = "c4.japscan.foo"
+        private const val CDN_URL = "https://$CDN_HOST"
+
+        /** Requests the client may hold open at once against the site. */
+        private const val FAST_CONCURRENCY = 8
+
+        /**
+         * How long the markup of a chapter may take before it is reported as a gate.
+         *
+         * Measured against the site: a chapter costs 300 to 600 ms, and one that meets a captcha
+         * another half second, three rounds included. The budget is only there to bound a request
+         * Cloudflare holds open — that one never answers — so it is set as tight as the site
+         * allows: waiting twenty-five seconds to say "blocked" is a quarter of a minute lost.
+         */
+        private val HTTP_MARKUP_TIMEOUT = 10.seconds
+
+        /**
+         * The smallest transparent PNG there is.
+         *
+         * A chapter's list contains one entry the CDN does not serve, and a download fails on it
+         * while the reader waits on it forever. A blank page keeps both going.
+         */
+        private val BLANK_PAGE: ByteArray by lazy {
+            Base64.decode(
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+                Base64.DEFAULT,
+            )
+        }
+
+        /** The query parameter that carries the token a page is asked for with. */
+        private const val CACHE_BUSTER_PARAM = "be"
+
+        /** Attempts a page gets before it is answered with a blank one. */
+        private const val PAGE_RETRIES = 1
+
+        /**
+         * Logs every page request with its headers.
+         *
+         * On while the CDN refuses pages while they are read: without it a refusal leaves no trace,
+         * because nothing in the source answered it.
+         */
+        private const val PAGE_TRACE = false
+
+        /**
+         * Name the payload gives the position of the entry that is not a page, counted from zero.
+         *
+         * It belongs to the site's build, like the tag and the attributes: `p461` carries it today
+         * and `p4c8` carried the advertisement slot before it. A build that renames it only costs
+         * the rule — the suffix check still applies, and the log says the two disagree.
+         */
+        private const val HONEYPOT_INDEX = "p461"
+
+        /** Characters of the key that names the entry to drop, in every build seen. */
+        private const val FOUR_CHAR = 4
+
+        /**
+         * Whether a failed rule stops the chapter instead of falling back.
+         *
+         * On while the rule is being tried: a fallback that works quietly is what would hide a rule
+         * that no longer holds. Turn it off once the rule is trusted, and a failing one costs the
+         * drop instead of the chapter.
+         */
+        private const val FOUR_CHAR_STRICT = true
+
+        /** Where the name learned from the payload is kept, and the candidates still in the running. */
+        private const val HONEYPOT_KEY = "honeypot_key"
+        private const val HONEYPOT_CANDIDATES = "honeypot_candidates"
+
+        /** Whether the marked entry has been seen answering nothing, which makes the drop final. */
+        private const val HONEYPOT_VERIFIED = "honeypot_verified"
+
+        /** Per-open tokens for the CDN's own cache, which remembers a 403 per path. */
+        private val CACHE_BUSTER = java.util.Random()
+
+        /** The one message a Cloudflare gate produces, worded like the app's own. */
+        private const val GATE_MESSAGE = "Failed to bypass Cloudflare"
+
+        /**
+         * What the user is told when only a browser can open the gate.
+         *
+         * The reader has a WebView button that loads the chapter with this source's headers; the
+         * clearance it earns is shared with the client used here, so retrying afterwards works
+         * without anything else being done.
+         */
+        private const val GATE_HINT = GATE_MESSAGE +
+            " : ouvrez le chapitre dans la WebView (bouton WebView du lecteur), " +
+            "passez la vérification, puis relancez la lecture"
+
+        /** Key the alphabet is cached under: one build is live at a time, and it rotates. */
+        private const val ALPHABET_KEY = "current"
+
+        /** SharedPreferences key prefix of the substitution alphabet of a reader build. */
+        private const val TABLE_PREFIX = "alphabet_"
     }
 }
