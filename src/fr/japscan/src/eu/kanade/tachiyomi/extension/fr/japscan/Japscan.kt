@@ -22,6 +22,12 @@ import keiyoushi.utils.getPreferencesLazy
 import keiyoushi.utils.toJsonString
 import keiyoushi.utils.tryParseDate
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.FormBody
 import okhttp3.HttpUrl
@@ -102,7 +108,7 @@ abstract class Japscan :
         // a page needs — retries, a blank answer, a line in the log — is decided in one function.
         addInterceptor(::interceptPage)
         addInterceptor { chain -> CookieSync.intercept(chain) }
-        rateLimit(permits = FAST_CONCURRENCY, period = 1.seconds) { it.host.endsWith(SITE_DOMAIN) }
+        rateLimit(permits = CDN_PERMITS, period = 1.seconds) { it.host.endsWith(SITE_DOMAIN) }
         rateLimit(1, 2.seconds)
     }
 
@@ -438,16 +444,19 @@ abstract class Japscan :
             Log.d("JapscanReader", "http: the page announces $announced pages, the list holds ${paths.size}")
         }
 
+        val served = servedOnly(paths)
+        val pages = served
+
         // Nothing is downloaded here. The pages are ordinary files on the CDN and the reader fetches
         // the one it displays, so the list is the whole cost of opening a chapter — the images are
         // paid for page by page, as they are read, which is also what keeps a 165-page chapter from
         // spending a hundred megabytes before its first page shows.
         Log.d(
             "JapscanReader",
-            "http: ${paths.size} pages, markup=${htmlMs}ms learn=${learnedMs}ms " +
+            "http: ${pages.size} pages, markup=${htmlMs}ms learn=${learnedMs}ms " +
                 "total=${System.currentTimeMillis() - started}ms",
         )
-        return FastPages.Paths(paths)
+        return FastPages.Paths(pages)
     }
 
     /**
@@ -614,7 +623,7 @@ abstract class Japscan :
         // Pages are the only requests of this source that go to the CDN; the site answers on its own
         // host. The marker is the address, so nothing about it can be lost on the way.
         if (request.url.host != CDN_HOST) return chain.proceed(request)
-        val number = pageNumber(request.url.encodedPath) ?: 1
+        val number = pageNumber(request.url.encodedPath) ?: return chain.proceed(request)
 
         val total = servedPageCount
         var attempt = 0
@@ -683,6 +692,53 @@ abstract class Japscan :
                 "${response.header("Content-Type") ?: "?"} ${response.body.contentLength()}B " +
                 "headers={${response.headers.joinToString("; ") { "${it.first}=${it.second}" }}}",
         )
+    }
+
+    /**
+     * Keeps only the pages the CDN actually serves.
+     *
+     * A chapter's list carries entries that are not pages: the site shows a chapter of 33 while the
+     * list holds 34, and one of those addresses answers 404 on every token — a decoy, not a page.
+     * Nothing in an address says which, so the only way to know is to ask, and asking costs one
+     * kilobyte per page.
+     *
+     * The request is a range of one byte: the CDN keeps the images for months, so the reader's own
+     * downloads are served from its cache afterwards. A page that fails for any reason other than a
+     * refusal is kept — a flaky network must not remove a real page.
+     */
+    private suspend fun servedOnly(paths: List<String>): List<String> = coroutineScope {
+        val buster = cacheBuster()
+        val gate = Semaphore(PROBE_CONCURRENCY)
+        val kept = paths.map { path ->
+            async(Dispatchers.IO) {
+                gate.withPermit {
+                    val url = httpCapture.url(path, buster)
+                    val request = Request.Builder()
+                        .url(url)
+                        .headers(headers)
+                        .header("Range", "bytes=0-0")
+                        .build()
+                    runCatchingCancellable {
+                        client.newCall(request).execute().use { response ->
+                            if (response.code == 404 || response.code == 403) {
+                                Log.d(
+                                    "JapscanReader",
+                                    "http: not a page (${response.code}): ${path.substringAfterLast('/')}",
+                                )
+                                null
+                            } else {
+                                path
+                            }
+                        }
+                    }.getOrElse { path }
+                }
+            }
+        }.awaitAll()
+        kept.filterNotNull().also {
+            if (it.size != paths.size) {
+                Log.d("JapscanReader", "http: ${paths.size} entries, ${it.size} pages")
+            }
+        }
     }
 
     /** A per-request token the CDN uses to keep its own cache out of the way. */
@@ -767,6 +823,17 @@ abstract class Japscan :
         /** Host serving the chapter illustrations. */
         private const val CDN_HOST = "c4.japscan.foo"
         private const val CDN_URL = "https://$CDN_HOST"
+
+        /**
+         * Requests the CDN accepts per second.
+         *
+         * Reading asks for one page at a time; checking a chapter asks about all of them at once, a
+         * kilobyte each, and at the reader's own pace that check would cost more than the chapter.
+         */
+        private const val CDN_PERMITS = 24
+
+        /** Pages checked at once: the burst the site's own reader produces, no more. */
+        private const val PROBE_CONCURRENCY = 8
 
         /** Requests the client may hold open at once against the site. */
         private const val FAST_CONCURRENCY = 8
