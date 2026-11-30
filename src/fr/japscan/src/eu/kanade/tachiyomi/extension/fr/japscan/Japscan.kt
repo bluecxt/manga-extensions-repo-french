@@ -616,6 +616,13 @@ abstract class Japscan :
         // chapter itself, which is what the site's own reader sends.
         val page = request.newBuilder()
             .header("Referer", currentChapter)
+            // What a browser sends for an image in a page. Without them the request is a bare client
+            // fetch to a host that guards its images, and it is answered with Cloudflare's block page
+            // — `cf-csp-endpoint` in the headers is that page, not the site's own 403.
+            .header("Accept", "image/avif,image/webp,image/apng,image/*,*/*;q=0.8")
+            .header("Sec-Fetch-Dest", "image")
+            .header("Sec-Fetch-Mode", "no-cors")
+            .header("Sec-Fetch-Site", "same-site")
             .build()
 
         val total = servedPageCount
