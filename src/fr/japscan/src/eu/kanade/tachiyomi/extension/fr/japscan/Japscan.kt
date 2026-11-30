@@ -1151,22 +1151,28 @@ abstract class Japscan :
             }
         }
 
-        /** Received files in page order, with an exact repeat of the previous page dropped. */
+        /**
+         * Received files in page order, with an exact repeat of the previous page dropped.
+         *
+         * Only the page just before is compared: the reader is polled, so the same page is handed
+         * over twice when it has not advanced yet, and that is what this removes. Two pages of one
+         * chapter that happen to look alike are two pages — a chapter of repeated panels lost half
+         * its pages to a comparison against everything received so far.
+         */
         fun snapshot(): List<String> {
             val ordered = synchronized(received) {
                 received.sortedBy { it.name.substringAfterLast('-').substringBefore('.').toIntOrNull() ?: 0 }
             }
             val paths = ArrayList<String>(ordered.size)
-            val seen = HashMap<String, File>(ordered.size)
+            var previous: String? = null
             for (file in ordered) {
                 val key = fingerprint(file)
-                val first = key?.let(seen::get)
-                if (first != null) {
-                    Log.d("JapscanReader", "receiver: dropped ${file.name}, duplicate of ${first.name}")
+                if (key != null && key == previous) {
+                    Log.d("JapscanReader", "receiver: dropped ${file.name}, repeat of the previous page")
                     file.delete()
                     continue
                 }
-                if (key != null) seen[key] = file
+                previous = key
                 paths.add(file.absolutePath)
             }
             return paths
