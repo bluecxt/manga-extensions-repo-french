@@ -1,11 +1,9 @@
 package eu.kanade.tachiyomi.extension.fr.japscan
 
 import android.util.Log
-import keiyoushi.network.get
 import okhttp3.Headers
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import java.io.File
 
 /**
  * Reads a chapter over HTTP instead of driving the site's reader in a WebView.
@@ -24,8 +22,6 @@ internal class HttpCapture(
     private val headers: Headers,
     private val baseUrl: String,
     private val cdnUrl: String,
-    /** Directory a rejected markup is dumped to, for diagnosing the gate. */
-    private val debugDir: File? = null,
 ) {
     /** What the site said about an answer, which is what decides the next move. */
     enum class CaptchaOutcome {
@@ -82,7 +78,6 @@ internal class HttpCapture(
         // page ships the captcha bundle too, with `window.__captcha = { needed: false }`.
         while (!hasPage(html) && rounds < CAPTCHA_ROUNDS) {
             rounds++
-            dump(html, "captcha-$rounds")
             val outcome = solveCaptcha(html, rounds - 1)
             Log.d("JapscanReader", "http: captcha round $rounds: $outcome")
             when (outcome) {
@@ -93,7 +88,10 @@ internal class HttpCapture(
                     // Every answer counts against a budget the site enforces, and a puzzle that
                     // could not even be read will not read better on the same page. Cloudflare is
                     // told apart from both: it is the one wall a browser can pass.
-                    return if (JapscanCrypto.isGate(html)) Markup.Gate else Markup.Failed
+                    val gate = JapscanCrypto.isGate(html)
+                    val handed = if (gate) "a gate" else "a failure"
+                    Log.w("JapscanReader", "http: captcha $outcome on $chapterUrl, handed over as $handed")
+                    return if (gate) Markup.Gate else Markup.Failed
                 }
                 CaptchaOutcome.Accepted, CaptchaOutcome.TooFast, CaptchaOutcome.Expired, CaptchaOutcome.Wrong -> Unit
             }
@@ -103,7 +101,6 @@ internal class HttpCapture(
             html = again.getOrNull() ?: return failed(again.exceptionOrNull())
             if (stated == null) stated = JapscanCrypto.pageCount(html)
         }
-        if (hasPage(html)) dump(html, "chapter")
         return if (hasPage(html)) {
             Markup.Ok(html, stated)
         } else if (JapscanCrypto.isGate(html)) {
@@ -138,16 +135,6 @@ internal class HttpCapture(
 
     /** Reports whether [html] carries a chapter payload, which a gated page never does. */
     fun hasPage(html: String): Boolean = JapscanCrypto.config(html)?.payload?.isNotEmpty() == true
-
-    /** Writes [html] next to the app's external files so it can be pulled with adb. */
-    private fun dump(html: String, name: String) {
-        val dir = debugDir ?: return
-        runCatching {
-            dir.mkdirs()
-            File(dir, "japscan-http-$name.html").writeText(html)
-            Log.d("JapscanReader", "http: dumped ${html.length} chars to ${File(dir, "japscan-http-$name.html")}")
-        }
-    }
 
     /**
      * The body of [url], read as it arrives instead of all at once.
@@ -246,7 +233,6 @@ internal class HttpCapture(
         /** The end of a document the site served whole. */
         const val DOCUMENT_END = "</html>"
 
-        const val SPOOL_BUFFER = 64 * 1024
         val CACHE_BUSTER = java.util.Random()
     }
 }
