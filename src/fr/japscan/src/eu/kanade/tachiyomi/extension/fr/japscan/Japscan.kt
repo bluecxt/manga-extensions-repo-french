@@ -73,14 +73,6 @@ abstract class Japscan :
     @Volatile
     private var currentChapter: String = ""
 
-    /** Fetches a page through a page of the site, for the addresses the CDN refuses. */
-    private val imageBridge by lazy {
-        ImageBridge(applicationContext, headers["User-Agent"], baseUrl)
-    }
-
-    /** Bytes of the pages the bridge already fetched. */
-    private val imageCache by lazy { ImageCache(applicationContext.cacheDir) }
-
     /** The position of each address this source handed out, by path. */
     private val servedPages: MutableMap<String, Int> = mutableMapOf()
 
@@ -825,25 +817,6 @@ abstract class Japscan :
             "http: page $number/$total answered ${response.code} " +
                 "(${request.url.encodedPath.substringAfterLast('/')}, ${request.url.encodedQuery})",
         )
-        val path = request.url.encodedPath
-        if (response.code != 404) {
-            // Cloudflare refuses every client that is not a browser, and accepts the very same
-            // address as an image in a page of the site. Only a refusal is worth the browser: a 404
-            // says the object is not there, and no browser makes one appear.
-            val bytes = imageCache.get(path) ?: imageBridge.page(request.url.toString())?.also {
-                imageCache.put(path, it)
-            }
-            if (bytes != null) {
-                Log.d("JapscanReader", "http: page $number/$total fetched as a browser would (${bytes.size}B)")
-                response.close()
-                return response.newBuilder()
-                    .code(200)
-                    .header("Content-Type", "image/jpeg")
-                    .header("Content-Length", bytes.size.toString())
-                    .body(bytes.toResponseBody("image/jpeg".toMediaType()))
-                    .build()
-            }
-        }
         // A page that does not exist is replaced by an empty image: the chapter is complete, the
         // entry was never one of its pages. A refusal is another matter — the page exists, the site
         // would not answer — and an empty image there would pass for a real page. The refusal is
