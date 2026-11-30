@@ -664,7 +664,9 @@ abstract class Japscan :
                     "(${request.url.encodedPath.substringAfterLast('/')}, ${request.url.encodedQuery})",
             )
             // Cloudflare refuses every client that is not a browser, and accepts the very same
-            // address as an image in a page of the site. The page is therefore taken from there.
+            // address as an image in a page of the site. Only a refusal is worth the browser: a 404
+            // says the object is not there, and no browser makes one appear.
+            if (response.code == 404) return blankPage(response)
             val path = request.url.encodedPath
             val bytes = imageCache.get(path) ?: imageBridge.page(request.url.toString())?.also {
                 imageCache.put(path, it)
@@ -845,7 +847,7 @@ abstract class Japscan :
         private const val CACHE_BUSTER_PARAM = "be"
 
         /** Attempts a page gets before it is answered with a blank one. */
-        private const val PAGE_RETRIES = 2
+        private const val PAGE_RETRIES = 1
 
         /**
          * Logs every page request with its headers.
@@ -853,7 +855,7 @@ abstract class Japscan :
          * On while the CDN refuses pages while they are read: without it a refusal leaves no trace,
          * because nothing in the source answered it.
          */
-        private const val PAGE_TRACE = true
+        private const val PAGE_TRACE = false
 
         /** Per-open tokens for the CDN's own cache, which remembers a 403 per path. */
         private val CACHE_BUSTER = java.util.Random()
