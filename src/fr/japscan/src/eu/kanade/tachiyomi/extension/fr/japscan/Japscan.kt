@@ -469,8 +469,18 @@ abstract class Japscan :
         // The payload names the entry that is not a page, counted from zero. That name belongs to
         // the build — `p461` today, `p4c8` for the advertisement slot before it — so a name that no
         // longer matches costs the rule, not the chapter: the suffix is then the only hint left.
+        // The count the site states is the one fact this rule can be checked against, and it is
+        // free once the page has carried it: a chapter whose list holds exactly that many entries
+        // has nothing to drop, whatever the payload says — removing one there would cost a page.
         val marked = markedIndex(payload.numbers, paths)
-        val pages = withoutMarkedEntry(paths, marked)
+        val pages = when {
+            stated == null -> withoutMarkedEntry(paths, marked)
+            stated == paths.size -> {
+                Log.d("JapscanReader", "http: the list matches the stated count, nothing dropped")
+                paths
+            }
+            else -> withoutMarkedEntry(paths, marked)
+        }
 
         // Nothing is downloaded here. The pages are ordinary files on the CDN and the reader fetches
         // the one it displays, so the list is the whole cost of opening a chapter — the images are
