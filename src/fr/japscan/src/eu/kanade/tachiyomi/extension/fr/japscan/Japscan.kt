@@ -22,6 +22,7 @@ import keiyoushi.utils.getPreferencesLazy
 import keiyoushi.utils.toJsonString
 import keiyoushi.utils.tryParseDate
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.FormBody
 import okhttp3.HttpUrl
@@ -532,6 +533,10 @@ abstract class Japscan :
         // different order on a fresh one, so three rounds try three orders instead of the same one.
         val answer = answers[attempt % answers.size]
         Log.d("JapscanReader", "captcha: ordered $answer")
+        // The site answers `too_fast` when the order arrives sooner than a person could have read the
+        // strips, so the wait is taken between seeing them and answering, not only after a refusal:
+        // an answer sent a second after the page is refused whatever its order is.
+        delay(CAPTCHA_READ_DELAY)
         val outcome = runCatching {
             val multipartBody = MultipartBody.Builder()
                 .setType(MultipartBody.FORM)
@@ -774,6 +779,9 @@ abstract class Japscan :
         /** Maximum number of chapters kept in the page list cache. */
         private const val PAGE_LIST_CACHE_SIZE = 30
 
+        /** The time a person needs to read four strips before answering, which the site expects. */
+        private val CAPTCHA_READ_DELAY = 2.seconds
+
         /** Candidate orders submitted for one captcha, best first. */
         private const val CAPTCHA_ATTEMPTS = 3
 
@@ -791,8 +799,13 @@ abstract class Japscan :
         /** Requests the client may hold open at once against the site. */
         private const val FAST_CONCURRENCY = 8
 
-        /** How long the markup of a chapter may take before the chapter is reported unreadable. */
-        private val HTTP_MARKUP_TIMEOUT = 10.seconds
+        /**
+         * How long the markup of a chapter may take before the chapter is reported unreadable.
+         *
+         * A chapter that meets a captcha costs its own page plus, per round, the wait before an
+         * answer and the answer itself: three rounds do not fit in ten seconds.
+         */
+        private val HTTP_MARKUP_TIMEOUT = 25.seconds
 
         /**
          * The smallest transparent PNG there is.
