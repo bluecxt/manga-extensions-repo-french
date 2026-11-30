@@ -52,8 +52,8 @@ internal class HttpCapture(
 
     /** What [chapterHtml] came back with. */
     sealed interface Markup {
-        /** The chapter page, ready to decrypt. */
-        class Ok(val html: String) : Markup
+        /** The chapter page, ready to decrypt, with the length the site stated if it stated one. */
+        class Ok(val html: String, val pageCount: Int? = null) : Markup
 
         /** Cloudflare answered instead of the site: only a browser can pass it. */
         object Gate : Markup
@@ -72,6 +72,10 @@ internal class HttpCapture(
     suspend fun chapterHtml(chapterUrl: String, solveCaptcha: suspend (String) -> CaptchaOutcome): Markup {
         val first = runCatchingCancellable { text(chapterUrl) }
         var html = first.getOrNull() ?: return failed(first.exceptionOrNull())
+        // The page that carries the captcha also states the chapter's length, and it is this one
+        // that arrives first: it is worth keeping, because the page served after the captcha has no
+        // count at all.
+        var stated = JapscanCrypto.pageCount(html)
         var rounds = 0
         // The gate is decided by the markup itself, not by the captcha markers: the real chapter
         // page ships the captcha bundle too, with `window.__captcha = { needed: false }`.
@@ -99,10 +103,11 @@ internal class HttpCapture(
             // page, and with it a fresh puzzle.
             val again = runCatchingCancellable { text(chapterUrl) }
             html = again.getOrNull() ?: return failed(again.exceptionOrNull())
+            if (stated == null) stated = JapscanCrypto.pageCount(html)
         }
         if (hasPage(html)) dump(html, "chapter")
         return if (hasPage(html)) {
-            Markup.Ok(html)
+            Markup.Ok(html, stated)
         } else if (JapscanCrypto.isGate(html)) {
             Markup.Gate
         } else {

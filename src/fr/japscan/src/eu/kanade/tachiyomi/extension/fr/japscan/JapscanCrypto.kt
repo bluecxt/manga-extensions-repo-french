@@ -37,6 +37,18 @@ internal data class ReaderPage(
  */
 internal object JapscanCrypto {
     /**
+     * The number of pages the chapter page states, or `null` when it states none.
+     *
+     * Only the page a captcha guards carries the line — `Nombre De Pages: 33` — and that is the page
+     * this source receives first, before the captcha is answered. The page served afterwards, the one
+     * whose payload is decrypted, has no count at all.
+     */
+    fun pageCount(html: String): Int? = PAGE_COUNT.find(html)?.groupValues?.get(1)?.toIntOrNull()
+
+    /** `Nombre De Pages</span>: 33`, as the page writes it. */
+    private val PAGE_COUNT = Regex("""Nombre\s+De\s+Pages\s*</span>\s*:\s*(\d+)""", RegexOption.IGNORE_CASE)
+
+    /**
      * Whether [html] is Cloudflare's gate rather than the site's page.
      *
      * The gate is recognised by its title, which is what the browser shows and what the site's own

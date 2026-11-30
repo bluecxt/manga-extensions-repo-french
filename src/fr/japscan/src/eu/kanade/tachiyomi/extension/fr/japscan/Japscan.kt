@@ -361,6 +361,9 @@ abstract class Japscan :
         val markup = withTimeoutOrNull(HTTP_MARKUP_TIMEOUT) {
             httpCapture.chapterHtml(chapterUrl) { solveChallengeFromHtml(it, chapterUrl) }
         }
+        // The count the site stated for this chapter, when it stated one. It is what can make the
+        // check below unnecessary — and it is free, since it comes with a page already fetched.
+        val stated = (markup as? HttpCapture.Markup.Ok)?.pageCount
         val html = when (markup) {
             is HttpCapture.Markup.Ok -> markup.html
             HttpCapture.Markup.Gate -> {
@@ -429,8 +432,18 @@ abstract class Japscan :
             .joinToString(" ") { "${it.key}×${it.value}" }
         Log.d("JapscanReader", "http: page addresses: $bySuffix")
 
-        val served = servedOnly(paths)
-        val pages = served
+        // The site states a length on the captcha page, and knows its own chapter: when the list
+        // holds exactly that many entries, there is nothing to check — the entries the CDN does not
+        // serve only exist because the list is longer than the chapter.
+        val pages = if (stated != null && stated == paths.size) {
+            Log.d("JapscanReader", "http: the site states $stated pages, the list matches: not checked")
+            paths
+        } else {
+            if (stated != null) {
+                Log.d("JapscanReader", "http: the site states $stated pages, the list holds ${paths.size}: checking")
+            }
+            servedOnly(paths)
+        }
 
         // Nothing is downloaded here. The pages are ordinary files on the CDN and the reader fetches
         // the one it displays, so the list is the whole cost of opening a chapter — the images are
