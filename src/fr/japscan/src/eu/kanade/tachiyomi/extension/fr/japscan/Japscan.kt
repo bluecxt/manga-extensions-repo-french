@@ -690,28 +690,49 @@ abstract class Japscan :
      * wrong stops matching on the next chapter: the candidates are narrowed until one is left.
      */
     private fun markedIndex(numbers: Map<String, Int>, paths: List<String>): Int? {
-        val inRange = numbers.filterValues { it >= 0 && it < paths.size }
         val lone = loneSuffixIndex(paths)
 
+        // The name the payload gives the entry to drop is the shortest of its keys, and the only one
+        // of four characters: every other key has five, or starts with `_` and carries something
+        // else. Narrowed to the numbers, then to the ones that can be a position, it is alone.
+        val fourChar = numbers.keys
+            .filter { it.length == FOUR_CHAR && it.first() != '_' }
+            .filter { numbers.getValue(it) >= 0 && numbers.getValue(it) < paths.size }
+        Log.d(
+            "JapscanReader",
+            "http: four-char rule: ${numbers.size} numbers, ${fourChar.size} of four characters " +
+                "in range${fourChar.joinToString("") { " $it=${numbers.getValue(it)}" }}",
+        )
+        if (fourChar.size == 1) {
+            val name = fourChar.single()
+            val value = numbers.getValue(name)
+            if (lone != null && lone != value) {
+                Log.w("JapscanReader", "http: four-char rule says $value, the lone type says $lone")
+            }
+            preferences.edit().putString(HONEYPOT_KEY, name).apply()
+            return value
+        }
+        // Nothing, or more than one: the rule has failed for this build, and saying so is the point
+        // of running it — what follows still works, but a reader of the log knows it is the fallback.
+        Log.w(
+            "JapscanReader",
+            "http: the four-char rule left ${fourChar.size} candidate(s), falling back to the rest",
+        )
+
         preferences.getString(HONEYPOT_KEY, null)?.let { learned ->
-            val value = inRange[learned]
+            val value = numbers[learned]?.takeIf { it >= 0 && it < paths.size }
             if (value != null) {
                 if (lone != null && lone != value) {
                     Log.w("JapscanReader", "http: the payload marks $value but the lone type marks $lone")
                 }
                 return value
             }
-            // A name the payload no longer carries: the build moved on, and the next chapter with an
-            // one of those chapters learns the new one.
             preferences.edit().remove(HONEYPOT_KEY).remove(HONEYPOT_CANDIDATES).apply()
             Log.w("JapscanReader", "http: the payload no longer carries $learned, learning again")
         }
 
         if (lone != null) {
-            // Among the numbers that could be the one, the shortest name goes first: in both builds
-            // seen, the field is four characters while every other key of the payload has five.
-            // It is a hint, not a proof — the file type is what proves it, and the drop itself is
-            // still checked before it removes anything.
+            val inRange = numbers.filterValues { it >= 0 && it < paths.size }
             val matching = inRange.filterValues { it == lone }.keys
                 .sortedWith(compareBy<String> { it.length }.thenBy { it })
             if (matching.isNotEmpty()) {
@@ -724,15 +745,12 @@ abstract class Japscan :
                         .putStringSet(HONEYPOT_CANDIDATES, settled)
                         .apply()
                     Log.d("JapscanReader", "http: the entry of the lone type is named by $name, remembered")
-                    return inRange[name]
+                    return numbers.getValue(name)
                 }
                 preferences.edit().putStringSet(HONEYPOT_CANDIDATES, settled).apply()
-                if (settled.size > 1) {
-                    Log.d("JapscanReader", "http: ${settled.size} keys still name it: $settled")
-                }
             }
         }
-        return inRange[HONEYPOT_INDEX]
+        return numbers[HONEYPOT_INDEX]?.takeIf { it >= 0 && it < paths.size }
     }
 
     /**
@@ -1034,6 +1052,9 @@ abstract class Japscan :
          * the rule — the suffix check still applies, and the log says the two disagree.
          */
         private const val HONEYPOT_INDEX = "p461"
+
+        /** Characters of the key that names the entry to drop, in every build seen. */
+        private const val FOUR_CHAR = 4
 
         /** Where the name learned from the payload is kept, and the candidates still in the running. */
         private const val HONEYPOT_KEY = "honeypot_key"
