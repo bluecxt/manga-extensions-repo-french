@@ -860,8 +860,13 @@ abstract class Japscan :
         /** Attempts a page gets before it is answered with a blank one. */
         private const val PAGE_RETRIES = 2
 
-        /** Logs every page request, one line each: a diagnosis switch, off once the list is stable. */
-        private const val PAGE_TRACE = true
+        /**
+         * Logs every page request with its headers.
+         *
+         * Off: the list is checked before the reader sees it, so a page that fails is already
+         * explained by the line that dropped it. Worth turning on when a chapter misbehaves.
+         */
+        private const val PAGE_TRACE = false
 
         /** Per-open tokens for the CDN's own cache, which remembers a 403 per path. */
         private val CACHE_BUSTER = java.util.Random()
