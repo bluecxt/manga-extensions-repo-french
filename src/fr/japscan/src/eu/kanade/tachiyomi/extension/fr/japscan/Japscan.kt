@@ -425,9 +425,14 @@ abstract class Japscan :
 
         val announced = JapscanCrypto.pageCount(html)
         if (announced != null && announced != paths.size) {
+            // One entry of the list is not a page, and nothing in its address says which: the entry
+            // that is extra sits wherever it was inserted. The list is written out so the addresses
+            // can be compared with the ones the site itself asks for.
             Log.w(
                 "JapscanReader",
-                "http: the page announces $announced pages, the list holds ${paths.size}",
+                "http: the page announces $announced pages, the list holds ${paths.size}: " +
+                    paths.mapIndexed { index, path -> "${index + 1}=${path.substringAfterLast('/')}" }
+                        .joinToString(" "),
             )
         } else if (announced != null) {
             Log.d("JapscanReader", "http: the page announces $announced pages, the list holds ${paths.size}")
@@ -622,8 +627,13 @@ abstract class Japscan :
             // The interceptor runs on an OkHttp worker: a short blocking pause is the honest way to
             // space two attempts out.
             Thread.sleep(300L * attempt)
-            Log.d("JapscanReader", "http: page $number/$total answered 404, retry $attempt")
-            response = chain.proceed(request)
+            // The 404 is one Cloudflare kept: `cf-cache-status: HIT` with an eight-day lifetime, so
+            // asking for the same address again answers the same thing. A new token asks origin.
+            val retried = request.newBuilder()
+                .url(request.url.newBuilder().setQueryParameter(CACHE_BUSTER_PARAM, cacheBuster()).build())
+                .build()
+            Log.d("JapscanReader", "http: page $number/$total answered 404, retry $attempt on a new token")
+            response = chain.proceed(retried)
         }
         if (PAGE_TRACE) tracePage(number, total, request.url.encodedPath, response)
         if (response.code != 404) return response
@@ -776,6 +786,9 @@ abstract class Japscan :
                 Base64.DEFAULT,
             )
         }
+
+        /** The query parameter that carries the token a page is asked for with. */
+        private const val CACHE_BUSTER_PARAM = "be"
 
         /** Attempts a page gets before it is answered with a blank one. */
         private const val PAGE_RETRIES = 2
