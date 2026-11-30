@@ -469,7 +469,7 @@ abstract class Japscan :
         // The payload names the entry that is not a page, counted from zero. That name belongs to
         // the build — `p461` today, `p4c8` for the advertisement slot before it — so a name that no
         // longer matches costs the rule, not the chapter: the suffix is then the only hint left.
-        val marked = payload.numbers[HONEYPOT_INDEX].takeIf { it != null && it in paths.indices }
+        val marked = markedIndex(payload.numbers, paths)
         val pages = withoutMarkedEntry(paths, marked)
 
         // Nothing is downloaded here. The pages are ordinary files on the CDN and the reader fetches
@@ -643,6 +643,57 @@ abstract class Japscan :
                 "${paths.size - 1} pages kept)",
         )
         return paths.filterIndexed { index, _ -> index != odd }
+    }
+
+    /**
+     * Which entry the payload marks as not being a page, or `null` when it marks none.
+     *
+     * The payload names it under a key whose name belongs to the site's build — `p461` today,
+     * `p6cc` in an earlier one — so the name is learned instead of written down. A chapter whose
+     * list carries an odd suffix tells both the index and, among the numbers the payload holds,
+     * which keys could be carrying it. The index is drawn afresh for every load, so a key that is
+     * wrong stops matching on the next chapter: the candidates are narrowed until one is left, and
+     * that one is used from then on, including for the chapters whose list gives nothing away.
+     */
+    private fun markedIndex(numbers: Map<String, Int>, paths: List<String>): Int? {
+        val inRange = numbers.filterValues { it >= 0 && it < paths.size }
+        val odd = oddSuffixIndex(paths)
+
+        preferences.getString(HONEYPOT_KEY, null)?.let { learned ->
+            val value = inRange[learned]
+            if (value != null) {
+                if (odd != null && odd != value) {
+                    Log.w("JapscanReader", "http: the payload marks $value but the suffix marks $odd")
+                }
+                return value
+            }
+            // A name the payload no longer carries: the build moved on, and the next chapter with an
+            // odd suffix learns the new one.
+            preferences.edit().remove(HONEYPOT_KEY).remove(HONEYPOT_CANDIDATES).apply()
+            Log.w("JapscanReader", "http: the payload no longer carries $learned, learning again")
+        }
+
+        if (odd != null) {
+            val matching = inRange.filterValues { it == odd }.keys
+            if (matching.isNotEmpty()) {
+                val known = preferences.getStringSet(HONEYPOT_CANDIDATES, emptySet()).orEmpty()
+                val settled = if (known.isEmpty()) matching else matching intersect known
+                if (settled.size == 1) {
+                    val name = settled.single()
+                    preferences.edit()
+                        .putString(HONEYPOT_KEY, name)
+                        .putStringSet(HONEYPOT_CANDIDATES, settled)
+                        .apply()
+                    Log.d("JapscanReader", "http: the odd entry is named by $name, remembered")
+                    return inRange[name]
+                }
+                preferences.edit().putStringSet(HONEYPOT_CANDIDATES, settled).apply()
+                if (settled.size > 1) {
+                    Log.d("JapscanReader", "http: ${settled.size} keys still name the odd entry: $settled")
+                }
+            }
+        }
+        return inRange[HONEYPOT_INDEX]
     }
 
     /**
@@ -941,6 +992,10 @@ abstract class Japscan :
          * the rule — the suffix check still applies, and the log says the two disagree.
          */
         private const val HONEYPOT_INDEX = "p461"
+
+        /** Where the name learned from the payload is kept, and the candidates still in the running. */
+        private const val HONEYPOT_KEY = "honeypot_key"
+        private const val HONEYPOT_CANDIDATES = "honeypot_candidates"
 
         /** Per-open tokens for the CDN's own cache, which remembers a 403 per path. */
         private val CACHE_BUSTER = java.util.Random()
