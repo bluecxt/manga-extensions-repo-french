@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.extension.fr.japscan
 
 import android.util.Base64
+import org.json.JSONArray
 import org.json.JSONObject
 
 /**
@@ -149,9 +150,15 @@ internal object JapscanCrypto {
         runCatching {
             val others = body.keys().asSequence().filter { it != key }.toList()
             if (others.isNotEmpty()) {
+                // The shape of each value, not its content: a number is shown, an array by its
+                // size, a string by its length. That is what tells the fields apart at a glance.
                 val shown = others.joinToString(" ") { name ->
-                    val value = body.opt(name)
-                    "$name=${(value as? Number) ?: (value.toString().take(24))}"
+                    when (val value = body.opt(name)) {
+                        is Number -> "$name=$value"
+                        is JSONArray -> "$name=[${value.length()}]"
+                        is Boolean -> "$name=$value"
+                        else -> "$name=\"${value.toString().length}\""
+                    }
                 }
                 android.util.Log.d("JapscanReader", "crypto: payload also carries $shown (array=$key)")
             }

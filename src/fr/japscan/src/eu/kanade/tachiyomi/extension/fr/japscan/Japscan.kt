@@ -708,10 +708,15 @@ abstract class Japscan :
         }
 
         if (lone != null) {
+            // Among the numbers that could be the one, the shortest name goes first: in both builds
+            // seen, the field is four characters while every other key of the payload has five.
+            // It is a hint, not a proof — the file type is what proves it, and the drop itself is
+            // still checked before it removes anything.
             val matching = inRange.filterValues { it == lone }.keys
+                .sortedWith(compareBy<String> { it.length }.thenBy { it })
             if (matching.isNotEmpty()) {
                 val known = preferences.getStringSet(HONEYPOT_CANDIDATES, emptySet()).orEmpty()
-                val settled = if (known.isEmpty()) matching else matching intersect known
+                val settled = if (known.isEmpty()) matching.take(1).toSet() else matching intersect known
                 if (settled.size == 1) {
                     val name = settled.single()
                     preferences.edit()
