@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.extension.fr.japscan
 
+import android.os.SystemClock
 import android.util.Base64
 import android.util.Log
 import androidx.preference.ListPreference
@@ -40,8 +41,10 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.random.Random
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 /**
  * [runCatching] with coroutine cancellation rethrown.
@@ -76,7 +79,7 @@ abstract class Japscan :
     /** The position of each address this source handed out, by path. */
     private val servedPages: MutableMap<String, Int> = mutableMapOf()
 
-    /** Wall clock until which the captcha endpoint refuses validations; 0 when it accepts them. */
+    /** Monotonic instant until which the captcha endpoint refuses validations; 0 when it accepts them. */
     @Volatile
     private var captchaBlockedUntil: Long = 0L
 
@@ -337,9 +340,9 @@ abstract class Japscan :
             else -> {
                 // The site refuses validations for a minute once its budget is spent, and saying so
                 // is the difference between "wait a moment" and "this chapter is broken".
-                val wait = (remainingCooldown() + 999) / 1000
-                if (wait > 0) {
-                    Log.w("JapscanReader", "http: captcha rate-limited for ${wait}s: $chapterUrl")
+                val wait = remainingCooldown()
+                if (wait > Duration.ZERO) {
+                    Log.w("JapscanReader", "http: captcha rate-limited for ${wait.secondsUp()}s: $chapterUrl")
                     throw Exception(captchaWaitMessage(wait))
                 }
                 Log.w("JapscanReader", "http: the chapter could not be read: $chapterUrl")
@@ -362,32 +365,37 @@ abstract class Japscan :
     private suspend fun awaitCaptchaWindow() {
         repeat(CAPTCHA_COOLDOWN_ROUNDS) {
             val remaining = remainingCooldown()
-            if (remaining <= 0) return
-            Log.w("JapscanReader", "captcha: window closed for ${(remaining + 999) / 1000}s, waiting it out")
+            if (remaining == Duration.ZERO) return
+            Log.w("JapscanReader", "captcha: window closed for ${remaining.secondsUp()}s, waiting it out")
             // A reader and a download can be waiting on the same window: waking on the same
             // millisecond would spend its budget twice, so one of them comes a little later.
-            delay(remaining + Random.nextLong(WAKE_JITTER_MS))
+            delay(remaining + Random.nextLong(WAKE_JITTER.inWholeMilliseconds).milliseconds)
         }
         // The window was re-armed while the last wait was running, or it never opened: asking now
         // would cost a page to be refused by the same window, so the chapter is handed back with the
         // wait it needs instead.
-        val wait = (remainingCooldown() + 999) / 1000
-        if (wait > 0) {
-            Log.w("JapscanReader", "captcha: window still closed for ${wait}s, leaving the chapter for a retry")
+        val wait = remainingCooldown()
+        if (wait > Duration.ZERO) {
+            Log.w("JapscanReader", "captcha: window still closed for ${wait.secondsUp()}s, leaving the chapter for a retry")
             throw Exception(captchaWaitMessage(wait))
         }
     }
 
     /**
-     * How long the site's captcha window still has to run, in milliseconds.
+     * How long the site's captcha window still has to run.
      *
-     * Clamped to one window: the deadline is wall-clock time, and a clock that jumps backwards would
-     * otherwise turn a wait of a minute into a wait of hours.
+     * Both ends are read from the monotonic clock the deadline was written with, so a clock that
+     * jumps, a timezone or a daylight-saving change cannot shorten or stretch the window. The clamp
+     * is a guard rather than the rule: the sentinel 0 means "no window", and nothing this source
+     * writes may exceed one cooldown.
      */
-    private fun remainingCooldown(): Long = (captchaBlockedUntil - System.currentTimeMillis()).coerceIn(0L, CAPTCHA_COOLDOWN.inWholeMilliseconds)
+    private fun remainingCooldown(): Duration = (captchaBlockedUntil - SystemClock.elapsedRealtime()).milliseconds.coerceIn(Duration.ZERO, CAPTCHA_COOLDOWN)
+
+    /** How many whole seconds a wait is worth, counted up: a wait is never announced shorter. */
+    private fun Duration.secondsUp(): Long = (this + 999.milliseconds).inWholeSeconds
 
     /** What a chapter says when the site's budget, rather than its markup, is what refuses it. */
-    private fun captchaWaitMessage(wait: Long) = "Japscan limite les tentatives : réessaie dans ${wait}s"
+    private fun captchaWaitMessage(wait: Duration) = "Japscan limite les tentatives : réessaie dans ${wait.secondsUp()}s"
 
     /** What the HTTP attempt produced: the pages, Cloudflare's gate, or nothing usable. */
     private sealed interface FastPages {
@@ -397,7 +405,7 @@ abstract class Japscan :
     }
 
     private suspend fun fastCapture(chapterUrl: String): FastPages? {
-        val started = System.currentTimeMillis()
+        val started = TimeSource.Monotonic.markNow()
         // Cloudflare's interceptor can spend thirty seconds before giving up, and the page fetch
         // below is the path that actually works: wait a short while for the markup and move on.
         val markup = withTimeoutOrNull(HTTP_MARKUP_TIMEOUT) {
@@ -434,7 +442,7 @@ abstract class Japscan :
                 return FastPages.Failed
             }
         }
-        val htmlMs = System.currentTimeMillis() - started
+        val htmlMs = started.elapsedNow().inWholeMilliseconds
 
         val page = JapscanCrypto.config(html) ?: run {
             Log.d("JapscanReader", "http: no page config in ${html.length} chars of markup")
@@ -443,9 +451,9 @@ abstract class Japscan :
         var learnedMs = 0L
         var table = preferences.getString(TABLE_PREFIX + ALPHABET_KEY, null)
         if (table == null) {
-            val learnStarted = System.currentTimeMillis()
+            val learnStarted = TimeSource.Monotonic.markNow()
             table = learnTable(chapterUrl)
-            learnedMs = System.currentTimeMillis() - learnStarted
+            learnedMs = learnStarted.elapsedNow().inWholeMilliseconds
             if (table == null) {
                 Log.w("JapscanReader", "http: could not learn the alphabet")
                 return FastPages.Failed
@@ -538,7 +546,7 @@ abstract class Japscan :
         Log.d(
             "JapscanReader",
             "http: ${pages.size} pages, markup=${htmlMs}ms learn=${learnedMs}ms " +
-                "total=${System.currentTimeMillis() - started}ms",
+                "total=${started.elapsedNow().inWholeMilliseconds}ms",
         )
         return FastPages.Paths(pages)
     }
@@ -597,11 +605,9 @@ abstract class Japscan :
         }
         // The site counts every validation, right or wrong, and answers `too_many_requests` once a
         // budget is spent. Hammering it is what kept a solvable captcha failing.
-        if (System.currentTimeMillis() < captchaBlockedUntil) {
-            Log.w(
-                "JapscanReader",
-                "captcha: rate-limited, ${(captchaBlockedUntil - System.currentTimeMillis()) / 1000}s left",
-            )
+        val wait = remainingCooldown()
+        if (wait > Duration.ZERO) {
+            Log.w("JapscanReader", "captcha: rate-limited, ${wait.secondsUp()}s left")
             return HttpCapture.CaptchaOutcome.RateLimited
         }
         // The site takes three answers per token and says how many are left — `Ordre incorrect. (2
@@ -650,7 +656,7 @@ abstract class Japscan :
                 CAPTCHA_TOO_FAST_REGEX.containsMatchIn(body) -> HttpCapture.CaptchaOutcome.TooFast
                 CAPTCHA_EXPIRED_REGEX.containsMatchIn(body) -> HttpCapture.CaptchaOutcome.Expired
                 CAPTCHA_RATE_LIMIT_REGEX.containsMatchIn(body) -> {
-                    captchaBlockedUntil = System.currentTimeMillis() + CAPTCHA_COOLDOWN.inWholeMilliseconds
+                    captchaBlockedUntil = SystemClock.elapsedRealtime() + CAPTCHA_COOLDOWN.inWholeMilliseconds
                     Log.w(
                         "JapscanReader",
                         "captcha: rate-limited, pausing ${CAPTCHA_COOLDOWN.inWholeSeconds}s",
@@ -844,7 +850,7 @@ abstract class Japscan :
             response.close()
             // The interceptor runs on an OkHttp worker: a short blocking pause is the honest way to
             // space two attempts out.
-            Thread.sleep(300L * attempt)
+            Thread.sleep((PAGE_RETRY_PAUSE * attempt).inWholeMilliseconds)
             // The 404 is one Cloudflare kept: `cf-cache-status: HIT` with an eight-day lifetime, so
             // asking for the same address again answers the same thing. A new token asks origin.
             val retried = page.newBuilder()
@@ -981,8 +987,8 @@ abstract class Japscan :
         /** How many cooldowns getPageList waits out before handing the chapter over to the reader. */
         private const val CAPTCHA_COOLDOWN_ROUNDS = 3
 
-        /** How far two callers waiting on the same window are spread apart, in milliseconds. */
-        private const val WAKE_JITTER_MS = 1_000L
+        /** How far two callers waiting on the same window are spread apart. */
+        private val WAKE_JITTER = 1.seconds
         private val DATE_FORMAT = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.US)
         private val PARIS = ZoneId.of("Europe/Paris")
 
@@ -1043,6 +1049,9 @@ abstract class Japscan :
 
         /** Attempts a page gets before it is answered with a blank one. */
         private const val PAGE_RETRIES = 1
+
+        /** Pause before each of those attempts, multiplied by the attempt number. */
+        private val PAGE_RETRY_PAUSE = 300.milliseconds
 
         /**
          * Logs every page request with its headers.

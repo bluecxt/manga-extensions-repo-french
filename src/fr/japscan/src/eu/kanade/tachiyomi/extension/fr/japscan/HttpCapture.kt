@@ -4,6 +4,8 @@ import android.util.Log
 import okhttp3.Headers
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 /**
  * Reads a chapter over HTTP instead of driving the site's reader in a WebView.
@@ -153,7 +155,7 @@ internal class HttpCapture(
             val source = response.body.source()
             val buffer = okio.Buffer()
             val text = StringBuilder()
-            val deadline = System.currentTimeMillis() + BODY_BUDGET_MS
+            val budget = TimeSource.Monotonic.markNow()
             while (true) {
                 val read = source.read(buffer, CHUNK_SIZE)
                 if (read == -1L) break
@@ -163,7 +165,7 @@ internal class HttpCapture(
                     break
                 }
                 if (text.endsWith(DOCUMENT_END)) break
-                if (System.currentTimeMillis() > deadline) {
+                if (budget.elapsedNow() > BODY_BUDGET) {
                     Log.w("JapscanReader", "http: body budget spent after ${text.length} chars")
                     break
                 }
@@ -225,7 +227,7 @@ internal class HttpCapture(
         const val CAPTCHA_ROUNDS = 3
 
         /** How long a body may take to arrive before what came is taken as the answer. */
-        const val BODY_BUDGET_MS = 5_000L
+        val BODY_BUDGET = 5.seconds
 
         /** Read size: big enough that a small page is one read, small enough to react quickly. */
         const val CHUNK_SIZE = 8L * 1024
