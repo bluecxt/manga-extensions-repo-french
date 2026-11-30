@@ -1,5 +1,6 @@
 import itertools
 import json
+import math
 import os
 import re
 import subprocess
@@ -265,6 +266,9 @@ def main() -> NoReturn:
     # Calculate balanced chunk size
     total_modules = len(modules)
     chunk_size_limit = int(os.getenv("CI_CHUNK_SIZE", 65))
+    # More chunks than the runners that can start at once only queue behind the first ones
+    if max_chunks := int(os.getenv("CI_MAX_CHUNKS") or 0):
+        chunk_size_limit = max(chunk_size_limit, math.ceil(total_modules / max_chunks))
     num_chunks = (total_modules + chunk_size_limit - 1) // chunk_size_limit
     balanced_chunk_size = (total_modules + num_chunks - 1) // num_chunks if num_chunks > 0 else chunk_size_limit
 
