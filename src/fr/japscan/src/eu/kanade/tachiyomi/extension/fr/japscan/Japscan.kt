@@ -26,6 +26,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.FormBody
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
@@ -62,10 +63,11 @@ abstract class Japscan :
 
     private val preferences by getPreferencesLazy()
 
-    /**
-     * The page addresses handed to the reader, in order, so that a miss on one of them can be
-     * answered with a blank page — and said in the log with the page number it happened on.
-     */
+    /** How many pages the current list holds, for the lines the page interceptor writes. */
+    @Volatile
+    private var servedPageCount: Int = 0
+
+    /** The position of each address this source handed out, by path. */
     private val servedPages: MutableMap<String, Int> = mutableMapOf()
 
     /** Wall clock until which the captcha endpoint refuses validations; 0 when it accepts them. */
@@ -96,51 +98,9 @@ abstract class Japscan :
      * the courtesy delay below stays on everything else.
      */
     override fun OkHttpClient.Builder.configureClient(): OkHttpClient.Builder = apply {
-        // A chapter announces one entry the CDN does not serve — the site shows that chapter with a
-        // page less. A downloader reads the 404 as a broken chapter and stops; the reader reads it as
-        // a page that will not load and waits. Answering with an empty page instead makes the list
-        // match the chapter and costs one blank sheet, which is what the site itself shows.
-        addInterceptor { chain ->
-            val request = chain.request()
-            val number = pageNumber(request.url.encodedPath)
-            if (number == null) return@addInterceptor chain.proceed(request)
-            // A page that answers nothing once answers the next time: the CDN serves a miss it caches
-            // for a short while, and the first 404 of a chapter is usually not the one the list
-            // carries. Retrying here is the only place it can happen — the app builds the request
-            // through `imageRequest` and fetches it itself, without a retry of its own.
-            var attempt = 0
-            var response = chain.proceed(request)
-            while (response.code == 404 && attempt < PAGE_RETRIES) {
-                attempt++
-                response.close()
-                // The interceptor runs on an OkHttp worker: a short blocking pause is the honest
-                // way to space two attempts out.
-                Thread.sleep(300L * attempt)
-                if (PAGE_TRACE) Log.d("JapscanReader", "http: page $number/${servedPages.size} 404, retry $attempt")
-                response = chain.proceed(request)
-            }
-            if (PAGE_TRACE) tracePage(number, request.url.encodedPath, response)
-            if (response.code != 404) return@addInterceptor response
-
-            // Still nothing after the retries: the chapter announces more pages than the site shows,
-            // so one entry of its list is not a page at all. Answering with an empty page keeps the
-            // reader and the downloader going; the log says which page it was.
-            Log.w(
-                "JapscanReader",
-                "http: page $number/${servedPages.size} not served after $PAGE_RETRIES retries " +
-                    "(${request.url.encodedPath.substringAfterLast('/')}), blank instead",
-            )
-            response.newBuilder()
-                .code(200)
-                .message("OK")
-                .removeHeader("Content-Length")
-                .removeHeader("Content-Encoding")
-                .removeHeader("Transfer-Encoding")
-                .header("Content-Type", "image/png")
-                .header("Content-Length", BLANK_PAGE.size.toString())
-                .body(BLANK_PAGE.toResponseBody("image/png".toMediaType()))
-                .build()
-        }
+        // A page is the only request this source makes that carries the marker below, and everything
+        // a page needs — retries, a blank answer, a line in the log — is decided in one function.
+        addInterceptor(::interceptPage)
         addInterceptor { chain -> CookieSync.intercept(chain) }
         rateLimit(permits = FAST_CONCURRENCY, period = 1.seconds) { it.host.endsWith(SITE_DOMAIN) }
         rateLimit(1, 2.seconds)
@@ -628,6 +588,7 @@ abstract class Japscan :
      */
     private fun pagesOf(paths: List<String>): List<Page> {
         val buster = cacheBuster()
+        servedPageCount = paths.size
         synchronized(servedPages) {
             servedPages.clear()
             paths.forEachIndexed { index, path -> servedPages[path] = index + 1 }
@@ -636,11 +597,63 @@ abstract class Japscan :
     }
 
     /**
-     * The number of the page [path] is, or `null` when this source never handed it out.
+     * Everything one page request needs, in one place.
      *
-     * Only the addresses it did are answered with a blank page when the CDN has nothing: a 404
-     * anywhere else is a real answer and must stay one.
+     * A chapter announces one entry the CDN does not serve — the site shows that chapter with a
+     * page less. A downloader reads the 404 as a broken chapter and stops, the reader as a page
+     * that will not load and waits. Retrying first, then answering with an empty page, keeps both
+     * going; the empty page costs one blank sheet, which is what the site itself shows.
      */
+    private fun interceptPage(chain: Interceptor.Chain): Response {
+        val request = chain.request()
+        // Pages are the only requests of this source that go to the CDN; the site answers on its own
+        // host. The marker is the address, so nothing about it can be lost on the way.
+        if (request.url.host != CDN_HOST) return chain.proceed(request)
+        val number = pageNumber(request.url.encodedPath) ?: 1
+
+        val total = servedPageCount
+        var attempt = 0
+        var response = chain.proceed(request)
+        // The CDN serves a miss it keeps for a short while, and the first 404 of a chapter is usually
+        // not the entry the list carries: a page that answers nothing once answers the next time.
+        while (response.code == 404 && attempt < PAGE_RETRIES) {
+            attempt++
+            response.close()
+            // The interceptor runs on an OkHttp worker: a short blocking pause is the honest way to
+            // space two attempts out.
+            Thread.sleep(300L * attempt)
+            Log.d("JapscanReader", "http: page $number/$total answered 404, retry $attempt")
+            response = chain.proceed(request)
+        }
+        if (PAGE_TRACE) tracePage(number, total, request.url.encodedPath, response)
+        if (response.code != 404) return response
+
+        Log.w(
+            "JapscanReader",
+            "http: page $number/$total not served after $PAGE_RETRIES retries " +
+                "(${request.url.encodedPath.substringAfterLast('/')}), blank instead",
+        )
+        return blankPage(response)
+    }
+
+    /**
+     * Replaces a body the CDN does not have with an empty image.
+     *
+     * The headers of the 404 describe the body of the 404: kept, they announce a length and an
+     * encoding the replacement does not have, and the reader chokes on the stream.
+     */
+    private fun blankPage(response: Response): Response = response.newBuilder()
+        .code(200)
+        .message("OK")
+        .removeHeader("Content-Length")
+        .removeHeader("Content-Encoding")
+        .removeHeader("Transfer-Encoding")
+        .header("Content-Type", "image/png")
+        .header("Content-Length", BLANK_PAGE.size.toString())
+        .body(BLANK_PAGE.toResponseBody("image/png".toMediaType()))
+        .build()
+
+    /** The number of the page at [path], or `null` when this source never handed that address out. */
     private fun pageNumber(path: String): Int? = synchronized(servedPages) {
         servedPages.entries.firstOrNull { (known, _) -> path.endsWith(known) || known.endsWith(path) }?.value
     }
@@ -652,11 +665,11 @@ abstract class Japscan :
      * CDN answered, how big it was, and every header it came with — the extension of the address
      * included, because a chapter does not write all of its pages the same way.
      */
-    private fun tracePage(number: Int, path: String, response: Response) {
+    private fun tracePage(number: Int, total: Int, path: String, response: Response) {
         val suffix = path.substringAfterLast('/').substringAfterLast('.', "(none)")
         Log.d(
             "JapscanReader",
-            "http: page $number/${servedPages.size} .$suffix -> ${response.code} " +
+            "http: page $number/$total .$suffix -> ${response.code} " +
                 "${response.header("Content-Type") ?: "?"} ${response.body.contentLength()}B " +
                 "headers={${response.headers.joinToString("; ") { "${it.first}=${it.second}" }}}",
         )
