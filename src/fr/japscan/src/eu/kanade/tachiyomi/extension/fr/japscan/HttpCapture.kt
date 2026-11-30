@@ -213,7 +213,24 @@ internal class HttpCapture(
             path.startsWith("/") -> cdnUrl + path
             else -> "$cdnUrl/$path"
         }
-        return if (absolute.contains('?')) "$absolute&be=$cacheBuster" else "$absolute?be=$cacheBuster"
+        // The site's own reader asks for an image with the pair its config carries — `?p=v` — and the
+        // image host is strict about it: a chapter whose pages answer the block page to a made-up
+        // parameter answers an image to this one.
+        val pair = chapterQuery
+        return when {
+            pair == null -> absolute
+            absolute.contains('?') -> "$absolute&$pair"
+            else -> "$absolute?$pair"
+        }
+    }
+
+    /** `name=value` of the query the current chapter's config asks for, or `null` when it has none. */
+    @Volatile
+    private var chapterQuery: String? = null
+
+    /** Remembers the pair of the chapter whose list is about to be handed out. */
+    fun rememberQuery(name: String, value: String) {
+        chapterQuery = name.takeIf { it.isNotEmpty() && value.isNotEmpty() }?.let { "$it=$value" }
     }
 
     private companion object {

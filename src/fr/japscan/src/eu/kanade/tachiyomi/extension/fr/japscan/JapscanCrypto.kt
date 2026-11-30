@@ -14,6 +14,8 @@ import org.json.JSONObject
  * @property offset Characters to drop from the front of the ciphertext before decoding.
  * @property payload The ciphertext itself.
  * @property indicator The base64 JSON key the page list is stored under.
+ * @property queryName Name of the query parameter the site's own reader appends to an image address.
+ * @property queryValue Its value. The image host is given exactly this pair and nothing else.
  */
 internal data class ReaderPage(
     val tagName: String,
@@ -22,6 +24,8 @@ internal data class ReaderPage(
     val offset: Int,
     val payload: String,
     val indicator: String,
+    val queryName: String,
+    val queryValue: String,
 )
 
 /**
@@ -111,6 +115,8 @@ internal object JapscanCrypto {
             offset = config.optInt("s", 0).coerceAtLeast(0),
             payload = attribute(markup, "data-$payloadAttribute"),
             indicator = attribute(markup, "data-$indicatorAttribute"),
+            queryName = config.optString("p"),
+            queryValue = config.optString("v"),
         )
     }
 

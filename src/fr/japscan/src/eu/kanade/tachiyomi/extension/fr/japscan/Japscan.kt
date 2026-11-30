@@ -429,6 +429,7 @@ abstract class Japscan :
             }
         }
 
+        httpCapture.rememberQuery(page.queryName, page.queryValue)
         val paths = payload.paths
         // The page publishes the chapter's length in its own page selector. Comparing it with the
         // list is what tells an entry of the payload that is not a page from a page the list is
