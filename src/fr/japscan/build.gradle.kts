@@ -6,7 +6,7 @@ plugins {
 
 keiyoushi {
     name = "Japscan"
-    versionCode = 82 // upstream: none
+    versionCode = 83 // upstream: none
     contentWarning = ContentWarning.SAFE
     libVersion = "1.6"
 

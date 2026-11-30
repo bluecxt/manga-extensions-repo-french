@@ -346,7 +346,7 @@ abstract class Japscan :
                     throw Exception(captchaWaitMessage(wait))
                 }
                 Log.w("JapscanReader", "http: the chapter could not be read: $chapterUrl")
-                throw Exception("Impossible de lire ce chapitre (voir le journal JapscanReader)")
+                throw Exception("Erreur de lecture")
             }
         }
     }
@@ -1098,19 +1098,15 @@ abstract class Japscan :
         /** Per-open tokens for the CDN's own cache, which remembers a 403 per path. */
         private val CACHE_BUSTER = java.util.Random()
 
-        /** The one message a Cloudflare gate produces, worded like the app's own. */
-        private const val GATE_MESSAGE = "Failed to bypass Cloudflare"
-
         /**
          * What the user is told when only a browser can open the gate.
          *
          * The reader has a WebView button that loads the chapter with this source's headers; the
          * clearance it earns is shared with the client used here, so retrying afterwards works
-         * without anything else being done.
+         * without anything else being done. Worded as an instruction, not as a diagnosis: what a
+         * user can act on is the button, not the name of what blocked the request.
          */
-        private const val GATE_HINT = GATE_MESSAGE +
-            " : ouvrez le chapitre dans la WebView (bouton WebView du lecteur), " +
-            "passez la vérification, puis relancez la lecture"
+        private const val GATE_HINT = "Cloudflare : ouvre le chapitre dans la WebView, puis relance"
 
         /** Key the alphabet is cached under: one build is live at a time, and it rotates. */
         private const val ALPHABET_KEY = "current"
