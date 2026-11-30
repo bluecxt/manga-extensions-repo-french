@@ -149,7 +149,14 @@ internal class HttpCapture(
     private suspend fun text(url: String): String? = runCatchingCancellable {
         val request = Request.Builder().url(url).headers(headers).build()
         client.newCall(request).execute().use { response ->
-            Log.d("JapscanReader", "http: GET ${response.code} ${response.body.contentLength()}B ${request.url}")
+            val answered = "http: GET ${response.code} ${response.body.contentLength()}B ${request.url}"
+            if (response.isSuccessful) {
+                Log.d("JapscanReader", answered)
+            } else {
+                // A request the site would not answer is the first fact of a failure, and the only
+                // one this layer knows: it is said at the level of a failure, not of a trace.
+                Log.w("JapscanReader", answered)
+            }
             if (!response.isSuccessful) return@use null
 
             val source = response.body.source()

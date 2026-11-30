@@ -438,14 +438,14 @@ abstract class Japscan :
                 // something this source cannot read. "From" covers the third case, a request that
                 // threw before there was a markup at all; which of the three it was is in the log
                 // where it is decided, in HttpCapture, next to what the site answered.
-                Log.d("JapscanReader", "http: no page from the markup of $chapterUrl")
+                Log.w("JapscanReader", "http: no page from the markup of $chapterUrl")
                 return FastPages.Failed
             }
         }
         val htmlMs = started.elapsedNow().inWholeMilliseconds
 
         val page = JapscanCrypto.config(html) ?: run {
-            Log.d("JapscanReader", "http: no page config in ${html.length} chars of markup")
+            Log.w("JapscanReader", "http: no page config in ${html.length} chars of markup")
             return FastPages.Failed
         }
         var learnedMs = 0L
@@ -497,8 +497,13 @@ abstract class Japscan :
         // The length the site itself states for this chapter, next to what the payload holds: the
         // difference is the number of entries that are not pages.
         if (stated != null) {
-            val level = if (stated == paths.size) "http: pages match" else "http: pages differ"
-            Log.d("JapscanReader", "$level: the site states $stated, the list holds ${paths.size}")
+            // The two counts agreeing is the normal case. Disagreeing is what a chapter carrying an
+            // entry that is not a page looks like, so it is said as a warning.
+            if (stated == paths.size) {
+                Log.d("JapscanReader", "http: pages match: the site states $stated, the list holds ${paths.size}")
+            } else {
+                Log.w("JapscanReader", "http: pages differ: the site states $stated, the list holds ${paths.size}")
+            }
         }
         // The payload names the entry that is not a page, counted from zero. That name belongs to
         // the build — `p461` today, `p4c8` for the advertisement slot before it — so a name that no
@@ -527,9 +532,10 @@ abstract class Japscan :
                 dropAt(paths, marked)
             }
             // Nothing named by the payload, but one entry is alone in its type: that is the draw
-            // landing on a type the chapter does not use, which is the only free hint left.
+            // landing on a type the chapter does not use, which is the only free hint left — and a
+            // guess, so the drop it leads to is said as a warning.
             marked == null && lone != null -> {
-                Log.d("JapscanReader", "http: dropped the entry alone in its type at ${lone + 1}")
+                Log.w("JapscanReader", "http: dropped the entry alone in its type at ${lone + 1}")
                 dropAt(paths, lone)
             }
             // Nothing free to go on: the payload's word is checked once per build by asking the CDN
@@ -856,7 +862,7 @@ abstract class Japscan :
             val retried = page.newBuilder()
                 .url(page.url.newBuilder().setQueryParameter(CACHE_BUSTER_PARAM, cacheBuster()).build())
                 .build()
-            Log.d("JapscanReader", "http: page $number/$total answered 404, retry $attempt on a new token")
+            Log.w("JapscanReader", "http: page $number/$total answered 404, retry $attempt on a new token")
             response = chain.proceed(retried)
         }
         if (PAGE_TRACE) tracePage(number, total, request.url.encodedPath, response)
