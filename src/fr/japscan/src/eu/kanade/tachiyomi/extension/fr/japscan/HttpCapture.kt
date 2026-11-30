@@ -117,6 +117,7 @@ internal class HttpCapture(
             val again = runCatchingCancellable { text(chapterUrl) }
             html = again.getOrNull() ?: return failed(again.exceptionOrNull())
         }
+        if (hasPage(html)) dump(html, "chapter")
         return if (hasPage(html)) {
             Markup.Ok(html)
         } else if (JapscanCrypto.isGate(html)) {

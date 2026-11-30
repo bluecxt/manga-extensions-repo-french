@@ -30,6 +30,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.json.JSONArray
 import org.jsoup.nodes.Document
@@ -61,8 +62,11 @@ abstract class Japscan :
 
     private val preferences by getPreferencesLazy()
 
-    /** The page addresses handed to the reader, so their misses can be answered with a blank page. */
-    private val servedPages: MutableSet<String> = mutableSetOf()
+    /**
+     * The page addresses handed to the reader, in order, so that a miss on one of them can be
+     * answered with a blank page — and said in the log with the page number it happened on.
+     */
+    private val servedPages: MutableMap<String, Int> = mutableMapOf()
 
     /** Wall clock until which the captcha endpoint refuses validations; 0 when it accepts them. */
     @Volatile
@@ -97,12 +101,27 @@ abstract class Japscan :
         // a page that will not load and waits. Answering with an empty page instead makes the list
         // match the chapter and costs one blank sheet, which is what the site itself shows.
         addInterceptor { chain ->
-            val response = chain.proceed(chain.request())
-            if (response.code == 404 && isPageAddress(chain.request().url.encodedPath)) {
-                Log.d("JapscanReader", "http: page not served, blank instead: …${chain.request().url.encodedPath.takeLast(24)}")
+            val request = chain.request()
+            val response = chain.proceed(request)
+            val number = pageNumber(request.url.encodedPath)
+            if (number != null && PAGE_TRACE) tracePage(number, request.url.encodedPath, response)
+            if (response.code == 404 && number != null) {
+                Log.w(
+                    "JapscanReader",
+                    "http: page $number/${servedPages.size} not served by the CDN " +
+                        "(${request.url.encodedPath.substringAfterLast('/')}), blank instead",
+                )
+                // The headers of the 404 describe the body of the 404: kept, they announce a length
+                // and an encoding that the replacement does not have, and the reader chokes on the
+                // stream — which is what stopped a download two pages in.
                 response.newBuilder()
                     .code(200)
                     .message("OK")
+                    .removeHeader("Content-Length")
+                    .removeHeader("Content-Encoding")
+                    .removeHeader("Transfer-Encoding")
+                    .header("Content-Type", "image/png")
+                    .header("Content-Length", BLANK_PAGE.size.toString())
                     .body(BLANK_PAGE.toResponseBody("image/png".toMediaType()))
                     .build()
             } else {
@@ -418,6 +437,29 @@ abstract class Japscan :
             }
         }
 
+        // The page publishes the chapter's length in its own page selector. Comparing it with the
+        // list is what tells an entry of the payload that is not a page from a page the list is
+        // missing, without guessing from the address.
+        // A chapter does not write all of its pages the same way, and the entry that is not a page
+        // stands out by its address: one chapter is all `.png`, another has a single `.png` among
+        // thirty that are not. Which suffix is the minority is what says where to look.
+        val bySuffix = paths.groupingBy { it.substringAfterLast('/').substringAfterLast('.', "(none)") }
+            .eachCount()
+            .entries
+            .sortedByDescending { it.value }
+            .joinToString(" ") { "${it.key}×${it.value}" }
+        Log.d("JapscanReader", "http: page addresses: $bySuffix")
+
+        val announced = JapscanCrypto.pageCount(html)
+        if (announced != null && announced != paths.size) {
+            Log.w(
+                "JapscanReader",
+                "http: the page announces $announced pages, the list holds ${paths.size}",
+            )
+        } else if (announced != null) {
+            Log.d("JapscanReader", "http: the page announces $announced pages, the list holds ${paths.size}")
+        }
+
         // Nothing is downloaded here. The pages are ordinary files on the CDN and the reader fetches
         // the one it displays, so the list is the whole cost of opening a chapter — the images are
         // paid for page by page, as they are read, which is also what keeps a 165-page chapter from
@@ -575,19 +617,36 @@ abstract class Japscan :
         val buster = cacheBuster()
         synchronized(servedPages) {
             servedPages.clear()
-            servedPages.addAll(paths)
+            paths.forEachIndexed { index, path -> servedPages[path] = index + 1 }
         }
         return paths.mapIndexed { index, path -> Page(index, imageUrl = httpCapture.url(path, buster)) }
     }
 
     /**
-     * Whether [path] is a page this source handed to the reader.
+     * The number of the page [path] is, or `null` when this source never handed it out.
      *
-     * Only those addresses are answered with a blank page when the CDN has nothing: a 404 anywhere
-     * else is a real answer and must stay one.
+     * Only the addresses it did are answered with a blank page when the CDN has nothing: a 404
+     * anywhere else is a real answer and must stay one.
      */
-    private fun isPageAddress(path: String): Boolean = synchronized(servedPages) {
-        servedPages.any { path.endsWith(it) || it.endsWith(path) }
+    private fun pageNumber(path: String): Int? = synchronized(servedPages) {
+        servedPages.entries.firstOrNull { (known, _) -> path.endsWith(known) || known.endsWith(path) }?.value
+    }
+
+    /**
+     * One line per page the reader asks for.
+     *
+     * A chapter that stops mid-way has to be diagnosable from the log alone: which page, what the
+     * CDN answered, how big it was, and every header it came with — the extension of the address
+     * included, because a chapter does not write all of its pages the same way.
+     */
+    private fun tracePage(number: Int, path: String, response: Response) {
+        val suffix = path.substringAfterLast('/').substringAfterLast('.', "(none)")
+        Log.d(
+            "JapscanReader",
+            "http: page $number/${servedPages.size} .$suffix -> ${response.code} " +
+                "${response.header("Content-Type") ?: "?"} ${response.body.contentLength()}B " +
+                "headers={${response.headers.joinToString("; ") { "${it.first}=${it.second}" }}}",
+        )
     }
 
     /** A per-request token the CDN uses to keep its own cache out of the way. */
@@ -691,6 +750,9 @@ abstract class Japscan :
                 Base64.DEFAULT,
             )
         }
+
+        /** Logs every page request, one line each: a diagnosis switch, off once the list is stable. */
+        private const val PAGE_TRACE = true
 
         /** Per-open tokens for the CDN's own cache, which remembers a 403 per path. */
         private val CACHE_BUSTER = java.util.Random()
