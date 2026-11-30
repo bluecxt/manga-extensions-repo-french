@@ -73,6 +73,16 @@ abstract class Japscan :
     @Volatile
     private var currentChapter: String = ""
 
+    /** Fetches a page through a page of the site, for the addresses the CDN refuses. */
+    private val imageBridge by lazy {
+        ImageBridge(applicationContext, headers["User-Agent"]) {
+            currentChapter.ifEmpty { baseUrl }
+        }
+    }
+
+    /** Bytes of the pages the bridge already fetched. */
+    private val imageCache by lazy { ImageCache(applicationContext.cacheDir) }
+
     /** The position of each address this source handed out, by path. */
     private val servedPages: MutableMap<String, Int> = mutableMapOf()
 
@@ -653,6 +663,24 @@ abstract class Japscan :
                 "http: page $number/$total answered ${response.code} " +
                     "(${request.url.encodedPath.substringAfterLast('/')}, ${request.url.encodedQuery})",
             )
+            // Cloudflare refuses every client that is not a browser, and accepts the very same
+            // address as an image in a page of the site. The page is therefore taken from there.
+            val path = request.url.encodedPath
+            val bytes = imageCache.get(path) ?: imageBridge.page(request.url.toString())?.also {
+                imageCache.put(path, it)
+            }
+            if (bytes != null) {
+                Log.d("JapscanReader", "http: page $number/$total fetched as a browser would (${bytes.size}B)")
+                response.close()
+                return response.newBuilder()
+                    .code(200)
+                    .header("Content-Type", "image/jpeg")
+                    .header("Content-Length", bytes.size.toString())
+                    .body(bytes.toResponseBody("image/jpeg".toMediaType()))
+                    .build()
+            }
+            Log.w("JapscanReader", "http: page $number/$total could not be fetched at all, blank instead")
+            return blankPage(response)
         }
         if (response.code != 404) return response
 
