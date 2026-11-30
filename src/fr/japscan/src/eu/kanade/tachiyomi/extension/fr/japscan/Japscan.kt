@@ -452,6 +452,9 @@ abstract class Japscan :
             val level = if (stated == paths.size) "http: pages match" else "http: pages differ"
             Log.d("JapscanReader", "$level: the site states $stated, the list holds ${paths.size}")
         }
+        // The list as served, kept whole: it is not the same from one load to the next, and two
+        // loads of one chapter compared are what name the entry that is not a page.
+        PageLog.chapter(applicationContext, chapterUrl, stated, paths)
         val pages = paths
 
         // Nothing is downloaded here. The pages are ordinary files on the CDN and the reader fetches
