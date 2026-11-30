@@ -37,6 +37,20 @@ def is_excluded(pkg_name, exclude_patterns):
             return True
     return False
 
+PKG_NAME_RE = re.compile(r'pkgName\s*=\s*"([^"]+)"')
+
+def get_declared_pkg(ext_dir):
+    # Some extensions rename their package: punkrecords -> all.littlegarden,
+    # crunchyscanunoriginal -> fr.crunchyscan. The APK follows pkgName, not the folder.
+    build_file = ext_dir / "build.gradle.kts"
+    if not build_file.is_file():
+        return None
+    try:
+        m = PKG_NAME_RE.search(build_file.read_text(encoding="utf-8"))
+    except OSError:
+        return None
+    return m.group(1) if m else None
+
 # 1. Cleanup: Remove APKs for extensions that no longer exist in src/ or are excluded in exclude_build.json
 if REPO_APK_DIR.exists():
     exclude_patterns = get_excluded_patterns()
@@ -48,8 +62,12 @@ if REPO_APK_DIR.exists():
                 for ext_dir in lang_dir.iterdir():
                     if ext_dir.is_dir() and not (ext_dir / ".ignore").exists():
                         pkg = f"{lang_dir.name}.{ext_dir.name}"
-                        if not is_excluded(pkg, exclude_patterns):
-                            active_extensions.add(pkg)
+                        if is_excluded(pkg, exclude_patterns):
+                            continue
+                        active_extensions.add(pkg)
+                        declared_pkg = get_declared_pkg(ext_dir)
+                        if declared_pkg and not is_excluded(declared_pkg, exclude_patterns):
+                            active_extensions.add(declared_pkg)
 
     # Check all APKs in the repo
     for repo_apk in REPO_APK_DIR.glob("*.apk"):
