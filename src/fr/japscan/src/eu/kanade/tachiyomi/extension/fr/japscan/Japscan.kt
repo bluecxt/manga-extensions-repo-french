@@ -897,12 +897,14 @@ abstract class Japscan :
         private const val FAST_CONCURRENCY = 8
 
         /**
-         * How long the markup of a chapter may take before the chapter is reported unreadable.
+         * How long the markup of a chapter may take before it is reported as a gate.
          *
-         * A chapter that meets a captcha costs its own page plus, per round, the wait before an
-         * answer and the answer itself: three rounds do not fit in ten seconds.
+         * Measured against the site: a chapter costs 300 to 600 ms, and one that meets a captcha
+         * another half second, three rounds included. The budget is only there to bound a request
+         * Cloudflare holds open — that one never answers — so it is set as tight as the site
+         * allows: waiting twenty-five seconds to say "blocked" is a quarter of a minute lost.
          */
-        private val HTTP_MARKUP_TIMEOUT = 25.seconds
+        private val HTTP_MARKUP_TIMEOUT = 10.seconds
 
         /**
          * The smallest transparent PNG there is.
