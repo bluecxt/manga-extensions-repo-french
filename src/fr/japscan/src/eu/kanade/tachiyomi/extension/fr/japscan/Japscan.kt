@@ -631,11 +631,11 @@ abstract class Japscan :
             // The two rules must agree: the payload says which entry it is, the suffix says which
             // one stands out. A disagreement is worth a line, because it is how a changed build is
             // noticed before it costs a page.
-            val odd = oddSuffixIndex(paths)
-            if (odd != null && odd != marked) {
+            val lone = loneSuffixIndex(paths)
+            if (lone != null && lone != marked) {
                 Log.w(
                     "JapscanReader",
-                    "http: the payload marks $marked but the suffix marks $odd: payload wins",
+                    "http: the payload marks $marked but the lone type marks $lone: payload wins",
                 )
             }
             Log.d(
@@ -645,14 +645,14 @@ abstract class Japscan :
             )
             return paths.filterIndexed { index, _ -> index != marked }
         }
-        val odd = oddSuffixIndex(paths) ?: return paths
-        val dropped = paths[odd]
+        val lone = loneSuffixIndex(paths) ?: return paths
+        val dropped = paths[lone]
         Log.d(
             "JapscanReader",
-            "http: dropped the only odd suffix (${dropped.substringAfterLast('/')} at ${odd + 1}, " +
+            "http: dropped the only entry of its type (${dropped.substringAfterLast('/')} at ${lone + 1}, " +
                 "${paths.size - 1} pages kept)",
         )
-        return paths.filterIndexed { index, _ -> index != odd }
+        return paths.filterIndexed { index, _ -> index != lone }
     }
 
     /**
@@ -660,31 +660,31 @@ abstract class Japscan :
      *
      * The payload names it under a key whose name belongs to the site's build — `p461` today,
      * `p6cc` in an earlier one — so the name is learned instead of written down. A chapter whose
-     * list carries an odd suffix tells both the index and, among the numbers the payload holds,
+     * list is alone in its file type tells both the index and, among the numbers the payload holds,
      * which keys could be carrying it. The index is drawn afresh for every load, so a key that is
      * wrong stops matching on the next chapter: the candidates are narrowed until one is left, and
      * that one is used from then on, including for the chapters whose list gives nothing away.
      */
     private fun markedIndex(numbers: Map<String, Int>, paths: List<String>): Int? {
         val inRange = numbers.filterValues { it >= 0 && it < paths.size }
-        val odd = oddSuffixIndex(paths)
+        val lone = loneSuffixIndex(paths)
 
         preferences.getString(HONEYPOT_KEY, null)?.let { learned ->
             val value = inRange[learned]
             if (value != null) {
-                if (odd != null && odd != value) {
-                    Log.w("JapscanReader", "http: the payload marks $value but the suffix marks $odd")
+                if (lone != null && lone != value) {
+                    Log.w("JapscanReader", "http: the payload marks $value but the lone type marks $lone")
                 }
                 return value
             }
             // A name the payload no longer carries: the build moved on, and the next chapter with an
-            // odd suffix learns the new one.
+            // one of those chapters learns the new one.
             preferences.edit().remove(HONEYPOT_KEY).remove(HONEYPOT_CANDIDATES).apply()
             Log.w("JapscanReader", "http: the payload no longer carries $learned, learning again")
         }
 
-        if (odd != null) {
-            val matching = inRange.filterValues { it == odd }.keys
+        if (lone != null) {
+            val matching = inRange.filterValues { it == lone }.keys
             if (matching.isNotEmpty()) {
                 val known = preferences.getStringSet(HONEYPOT_CANDIDATES, emptySet()).orEmpty()
                 val settled = if (known.isEmpty()) matching else matching intersect known
@@ -694,12 +694,12 @@ abstract class Japscan :
                         .putString(HONEYPOT_KEY, name)
                         .putStringSet(HONEYPOT_CANDIDATES, settled)
                         .apply()
-                    Log.d("JapscanReader", "http: the odd entry is named by $name, remembered")
+                    Log.d("JapscanReader", "http: the entry of the lone type is named by $name, remembered")
                     return inRange[name]
                 }
                 preferences.edit().putStringSet(HONEYPOT_CANDIDATES, settled).apply()
                 if (settled.size > 1) {
-                    Log.d("JapscanReader", "http: ${settled.size} keys still name the odd entry: $settled")
+                    Log.d("JapscanReader", "http: ${settled.size} keys still name it: $settled")
                 }
             }
         }
@@ -707,17 +707,20 @@ abstract class Japscan :
     }
 
     /**
-     * The one entry whose suffix no other entry of the chapter has, or `null`.
+     * The entry that is alone in its file type, or `null`.
      *
-     * A chapter's pages are all the same file type, so an entry that is alone in its own is the one
-     * the site injected — when the injection landed on a suffix the chapter does not use.
+     * A chapter's pages are all the same type — six loads of one chapter, thirty-three pages each,
+     * were `.jpg` every time. The entry the site injects is written with a type drawn at random, so
+     * when the draw lands on another one that entry is the only one of its kind, and the only one
+     * that ever is. It is the free half of the rule: the other half is the draw landing on the type
+     * the chapter already uses, which nothing in the list gives away.
      */
-    private fun oddSuffixIndex(paths: List<String>): Int? {
+    private fun loneSuffixIndex(paths: List<String>): Int? {
         if (paths.size < 3) return null
         val bySuffix = paths.groupBy { it.substringAfterLast('/').substringAfterLast('.', "") }
         if (bySuffix.size != 2) return null
-        val odd = bySuffix.entries.firstOrNull { it.value.size == 1 } ?: return null
-        return paths.indexOf(odd.value.single()).takeIf { it >= 0 }
+        val lone = bySuffix.entries.firstOrNull { it.value.size == 1 } ?: return null
+        return paths.indexOf(lone.value.single()).takeIf { it >= 0 }
     }
 
     /**
