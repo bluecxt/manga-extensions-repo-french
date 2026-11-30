@@ -655,19 +655,20 @@ abstract class Japscan :
             response = chain.proceed(retried)
         }
         if (PAGE_TRACE) tracePage(number, total, request.url.encodedPath, response)
-        if (!response.isSuccessful) {
-            // Anything that is not an image is worth saying out loud: a page the CDN refuses is the
-            // one failure the reader shows and the log used to hide.
-            Log.w(
-                "JapscanReader",
-                "http: page $number/$total answered ${response.code} " +
-                    "(${request.url.encodedPath.substringAfterLast('/')}, ${request.url.encodedQuery})",
-            )
+        if (response.isSuccessful) return response
+
+        // Anything that is not an image is worth saying out loud: a page the CDN refuses is the one
+        // failure the reader shows and the log used to hide.
+        Log.w(
+            "JapscanReader",
+            "http: page $number/$total answered ${response.code} " +
+                "(${request.url.encodedPath.substringAfterLast('/')}, ${request.url.encodedQuery})",
+        )
+        val path = request.url.encodedPath
+        if (response.code != 404) {
             // Cloudflare refuses every client that is not a browser, and accepts the very same
             // address as an image in a page of the site. Only a refusal is worth the browser: a 404
             // says the object is not there, and no browser makes one appear.
-            if (response.code == 404) return blankPage(response)
-            val path = request.url.encodedPath
             val bytes = imageCache.get(path) ?: imageBridge.page(request.url.toString())?.also {
                 imageCache.put(path, it)
             }
@@ -681,16 +682,14 @@ abstract class Japscan :
                     .body(bytes.toResponseBody("image/jpeg".toMediaType()))
                     .build()
             }
-            Log.w("JapscanReader", "http: page $number/$total could not be fetched at all, blank instead")
-            return blankPage(response)
         }
-        if (response.code != 404) return response
-
         Log.w(
             "JapscanReader",
-            "http: page $number/$total not served after $PAGE_RETRIES retries " +
-                "(${request.url.encodedPath.substringAfterLast('/')}), blank instead",
+            "http: page $number/$total not served (${response.code}), blank instead",
         )
+        // The one place the site answers for itself: this page does not exist, whatever its address
+        // looks like. Recording it is what may, after enough chapters, tell a honeypot from a page.
+        PageLog.honeypot(applicationContext, currentChapter, number, total, path)
         return blankPage(response)
     }
 
