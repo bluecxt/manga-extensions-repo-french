@@ -851,18 +851,18 @@ abstract class Japscan :
                     .build()
             }
         }
-        // Only a 404 says the page does not exist. A refusal says the site would not answer, which
-        // is a different fact: recording one as a honeypot would teach the file a lie, and the file
-        // is the only reason the recording exists.
-        if (response.code == 404) {
-            Log.w("JapscanReader", "http: page $number/$total does not exist, blank instead")
-        } else {
+        // A page that does not exist is replaced by an empty image: the chapter is complete, the
+        // entry was never one of its pages. A refusal is another matter — the page exists, the site
+        // would not answer — and an empty image there would pass for a real page. The refusal is
+        // returned as it stands, so the reader shows it and the download retries it.
+        if (response.code != 404) {
             Log.w(
                 "JapscanReader",
-                "http: page $number/$total refused (${response.code}) and the browser could not " +
-                    "get it either, blank instead",
+                "http: page $number/$total refused (${response.code}), left as an error",
             )
+            return response
         }
+        Log.w("JapscanReader", "http: page $number/$total does not exist, blank instead")
         return blankPage(response)
     }
 

@@ -12,6 +12,8 @@ import android.webkit.WebViewClient
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
@@ -36,6 +38,15 @@ internal class ImageBridge(
 ) {
     private val main = Handler(Looper.getMainLooper())
 
+    /**
+     * One page at a time.
+     *
+     * The reader prefetches five pages at once, and five of them refused at once used to reach the
+     * WebView together: five loads raced on the same page, one timed out and the others inherited
+     * its failure. Each question is asked in turn, and the answer is the same.
+     */
+    private val turn = Mutex()
+
     @Volatile
     private var webView: WebView? = null
 
@@ -44,7 +55,7 @@ internal class ImageBridge(
 
     /** Bytes of one page, or `null` when the browser could not produce them. */
     fun page(url: String): ByteArray? = runBlocking {
-        withTimeoutOrNull(TIMEOUT) { fetch(url) }
+        withTimeoutOrNull(TIMEOUT) { turn.withLock { fetch(url) } }
     }
 
     private suspend fun fetch(url: String): ByteArray? {
@@ -108,9 +119,11 @@ internal class ImageBridge(
             }
             view.loadUrl(siteUrl, emptyMap())
             val ok = withTimeoutOrNull(LOAD_TIMEOUT) { loaded.await() } ?: false
-            siteReady = ok
+            // A timeout is not a failure: the page may still be on its way, and the next question
+            // can use it. Only a main frame that errored gives up on this site.
+            if (ok) siteReady = true
             Log.d(TAG, "bridge: site loaded=$ok")
-            view.takeIf { ok }
+            view.takeIf { ok || siteReady }
         }
     }
 
