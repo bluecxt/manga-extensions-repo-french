@@ -312,13 +312,6 @@ abstract class Japscan :
         currentChapter = chapterUrl
         Log.d("JapscanReader", "getPageList start: url=$chapterUrl")
 
-        // Only a full list is ever stored, and it holds addresses rather than pages, so a hit costs
-        // nothing but the page objects.
-        cachedPageList(chapterUrl)?.let { entry ->
-            Log.d("JapscanReader", "getPageList cache hit: ${entry.paths.size} pages for $chapterUrl")
-            return pagesOf(entry.paths)
-        }
-
         // The page list is published, encrypted, in the markup the site serves: a chapter costs one
         // request for the list and one per image as it is read — no navigation, no render, nothing
         // downloaded ahead of being looked at.
@@ -328,7 +321,6 @@ abstract class Japscan :
                 // by the entry the list carries that is not a page, and seeing both makes that
                 // difference a fact in the log instead of a suspicion.
                 Log.d("JapscanReader", "getPageList end: ${fast.paths.size} pages for $chapterUrl")
-                rememberPageList(chapterUrl, fast.paths)
                 // The pages are ordinary files on the CDN and the client carries the session that
                 // earns them, so the reader is handed their addresses: it downloads the page it is
                 // showing, and the next one when that is read.
@@ -577,40 +569,6 @@ abstract class Japscan :
         return outcome
     }
 
-    /** Short-lived page list of a chapter, so a read followed by a download captures it once. */
-    private data class CachedChapterPages(val paths: List<String>, val savedAt: Long)
-
-    private val pageListCache = object : LinkedHashMap<String, CachedChapterPages>(16, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CachedChapterPages>): Boolean = size > PAGE_LIST_CACHE_SIZE
-    }
-
-    /** Returns the cached page list of [chapterUrl], dropping the entry when it has gone stale. */
-    private fun cachedPageList(chapterUrl: String): CachedChapterPages? = synchronized(pageListCache) {
-        val entry = pageListCache[chapterUrl] ?: return null
-        // The entry holds the addresses the pages live at, not files spooled beside them: the pages
-        // are downloaded by the reader as it shows them, so only the addresses can go stale.
-        val expired = System.currentTimeMillis() - entry.savedAt > PAGE_LIST_CACHE_TTL_MS
-        if (expired) {
-            pageListCache.remove(chapterUrl)
-            return null
-        }
-        entry
-    }
-
-    /** Remembers a page list, never at the cost of a longer one still being served. */
-    private fun rememberPageList(chapterUrl: String, paths: List<String>) = synchronized(pageListCache) {
-        val existing = pageListCache[chapterUrl]
-        if (existing != null) {
-            val fresh = System.currentTimeMillis() - existing.savedAt <= PAGE_LIST_CACHE_TTL_MS
-            if (fresh && paths.size < existing.paths.size) {
-                Log.d("JapscanReader", "keeping the ${existing.paths.size}-page list over ${paths.size}")
-                return@synchronized
-            }
-        }
-        pageListCache[chapterUrl] = CachedChapterPages(paths, System.currentTimeMillis())
-        Log.d("JapscanReader", "page list cached for $chapterUrl (${paths.size} pages)")
-    }
-
     /**
      * Turns a page list into the pages the reader shows.
      *
@@ -773,12 +731,6 @@ abstract class Japscan :
 
         private const val SHOW_SPOILER_CHAPTERS_TITLE = "Les chapitres en Anglais ou non traduit sont upload en tant que \" Spoilers \" sur Japscan"
         private const val SHOW_SPOILER_CHAPTERS = "JAPSCAN_SPOILER_CHAPTERS"
-
-        /** How long a chapter's page list is reused: reading then downloading costs one capture. */
-        private const val PAGE_LIST_CACHE_TTL_MS = 15 * 60 * 1000L
-
-        /** Maximum number of chapters kept in the page list cache. */
-        private const val PAGE_LIST_CACHE_SIZE = 30
 
         /**
          * The pause between seeing the strips and answering them.
