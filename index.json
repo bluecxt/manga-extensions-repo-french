@@ -1,0 +1,3883 @@
+{
+  "name": "bluecxt French Extensions",
+  "badgeLabel": "BCXT-FR",
+  "signingKey": "db6e9d2dedb14c510d74bd8f5dd970c7e276bbde3e15e70da3f2276149f5ebca",
+  "contact": {
+    "website": "https://github.com/bluecxt/manga-extensions-repo-french"
+  },
+  "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon.png",
+  "extensionList": {
+    "extensions": [
+      {
+        "name": "Tachiyomi: Akuma",
+        "packageName": "eu.kanade.tachiyomi.extension.all.akuma",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.akuma-v1.6.11.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.akuma.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106011",
+        "versionName": "1.6.11",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "1843646695111412994",
+            "name": "Akuma",
+            "language": "all",
+            "homeUrl": "https://akuma.moe"
+          },
+          {
+            "id": "8524619729907384865",
+            "name": "Akuma",
+            "language": "en",
+            "homeUrl": "https://akuma.moe"
+          },
+          {
+            "id": "1707768678643970514",
+            "name": "Akuma",
+            "language": "id",
+            "homeUrl": "https://akuma.moe"
+          },
+          {
+            "id": "3825200464570758229",
+            "name": "Akuma",
+            "language": "jv",
+            "homeUrl": "https://akuma.moe"
+          },
+          {
+            "id": "186393818771246102",
+            "name": "Akuma",
+            "language": "ca",
+            "homeUrl": "https://akuma.moe"
+          },
+          {
+            "id": "5014742859693294263",
+            "name": "Akuma",
+            "language": "ceb",
+            "homeUrl": "https://akuma.moe"
+          },
+          {
+            "id": "3989593922015638091",
+            "name": "Akuma",
+            "language": "cs",
+            "homeUrl": "https://akuma.moe"
+          },
+          {
+            "id": "5988433661218368889",
+            "name": "Akuma",
+            "language": "da",
+            "homeUrl": "https://akuma.moe"
+          },
+          {
+            "id": "8524245811050879736",
+            "name": "Akuma",
+            "language": "de",
+            "homeUrl": "https://akuma.moe"
+          },
+          {
+            "id": "8167173986295647123",
+            "name": "Akuma",
+            "language": "et",
+            "homeUrl": "https://akuma.moe"
+          },
+          {
+            "id": "5371778608318819884",
+            "name": "Akuma",
+            "language": "es",
+            "homeUrl": "https://akuma.moe"
+          },
+          {
+            "id": "77326570497325152",
+            "name": "Akuma",
+            "language": "eo",
+            "homeUrl": "https://akuma.moe"
+          },
+          {
+            "id": "9222445553932717105",
+            "name": "Akuma",
+            "language": "fr",
+            "homeUrl": "https://akuma.moe"
+          },
+          {
+            "id": "5085561039221748061",
+            "name": "Akuma",
+            "language": "it",
+            "homeUrl": "https://akuma.moe"
+          },
+          {
+            "id": "1099564256126272699",
+            "name": "Akuma",
+            "language": "hi",
+            "homeUrl": "https://akuma.moe"
+          },
+          {
+            "id": "1422819830508615430",
+            "name": "Akuma",
+            "language": "hu",
+            "homeUrl": "https://akuma.moe"
+          },
+          {
+            "id": "5610655855358487221",
+            "name": "Akuma",
+            "language": "nl",
+            "homeUrl": "https://akuma.moe"
+          },
+          {
+            "id": "8163761313345392776",
+            "name": "Akuma",
+            "language": "pl",
+            "homeUrl": "https://akuma.moe"
+          },
+          {
+            "id": "5253884715906393116",
+            "name": "Akuma",
+            "language": "pt",
+            "homeUrl": "https://akuma.moe"
+          },
+          {
+            "id": "1740877429814102450",
+            "name": "Akuma",
+            "language": "vi",
+            "homeUrl": "https://akuma.moe"
+          },
+          {
+            "id": "2760962895634785428",
+            "name": "Akuma",
+            "language": "tr",
+            "homeUrl": "https://akuma.moe"
+          },
+          {
+            "id": "7045343433771927648",
+            "name": "Akuma",
+            "language": "ru",
+            "homeUrl": "https://akuma.moe"
+          },
+          {
+            "id": "5229751861519354976",
+            "name": "Akuma",
+            "language": "uk",
+            "homeUrl": "https://akuma.moe"
+          },
+          {
+            "id": "8600626646399125374",
+            "name": "Akuma",
+            "language": "ar",
+            "homeUrl": "https://akuma.moe"
+          },
+          {
+            "id": "8353987132172753017",
+            "name": "Akuma",
+            "language": "ko",
+            "homeUrl": "https://akuma.moe"
+          },
+          {
+            "id": "7558912456429140642",
+            "name": "Akuma",
+            "language": "zh",
+            "homeUrl": "https://akuma.moe"
+          },
+          {
+            "id": "5330127039501257395",
+            "name": "Akuma",
+            "language": "ja",
+            "homeUrl": "https://akuma.moe"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: AllPornComics.co",
+        "packageName": "eu.kanade.tachiyomi.extension.all.allporncomicsco",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.allporncomicsco-v1.6.62.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.allporncomicsco.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106062",
+        "versionName": "1.6.62",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "6353068724409812158",
+            "name": "AllPornComics.co",
+            "language": "all",
+            "homeUrl": "https://allporncomics.co"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: E-Hentai",
+        "packageName": "eu.kanade.tachiyomi.extension.all.ehentai",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.ehentai-v1.6.2.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.ehentai.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106002",
+        "versionName": "1.6.2",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "8100626124886895451",
+            "name": "E-Hentai",
+            "language": "ja",
+            "homeUrl": "https://e-hentai.org"
+          },
+          {
+            "id": "57122881048805941",
+            "name": "E-Hentai",
+            "language": "en",
+            "homeUrl": "https://e-hentai.org"
+          },
+          {
+            "id": "4678440076103929247",
+            "name": "E-Hentai",
+            "language": "zh",
+            "homeUrl": "https://e-hentai.org"
+          },
+          {
+            "id": "1876021963378735852",
+            "name": "E-Hentai",
+            "language": "nl",
+            "homeUrl": "https://e-hentai.org"
+          },
+          {
+            "id": "3955189842350477641",
+            "name": "E-Hentai",
+            "language": "fr",
+            "homeUrl": "https://e-hentai.org"
+          },
+          {
+            "id": "4348288691341764259",
+            "name": "E-Hentai",
+            "language": "de",
+            "homeUrl": "https://e-hentai.org"
+          },
+          {
+            "id": "773611868725221145",
+            "name": "E-Hentai",
+            "language": "hu",
+            "homeUrl": "https://e-hentai.org"
+          },
+          {
+            "id": "5759417018342755550",
+            "name": "E-Hentai",
+            "language": "it",
+            "homeUrl": "https://e-hentai.org"
+          },
+          {
+            "id": "825187715438990384",
+            "name": "E-Hentai",
+            "language": "ko",
+            "homeUrl": "https://e-hentai.org"
+          },
+          {
+            "id": "6116711405602166104",
+            "name": "E-Hentai",
+            "language": "pl",
+            "homeUrl": "https://e-hentai.org"
+          },
+          {
+            "id": "7151438547982231541",
+            "name": "E-Hentai",
+            "language": "pt-BR",
+            "homeUrl": "https://e-hentai.org"
+          },
+          {
+            "id": "2171445159732592630",
+            "name": "E-Hentai",
+            "language": "ru",
+            "homeUrl": "https://e-hentai.org"
+          },
+          {
+            "id": "3032959619549451093",
+            "name": "E-Hentai",
+            "language": "es",
+            "homeUrl": "https://e-hentai.org"
+          },
+          {
+            "id": "5980349886941016589",
+            "name": "E-Hentai",
+            "language": "th",
+            "homeUrl": "https://e-hentai.org"
+          },
+          {
+            "id": "6073266008352078708",
+            "name": "E-Hentai",
+            "language": "vi",
+            "homeUrl": "https://e-hentai.org"
+          },
+          {
+            "id": "5499077866612745456",
+            "name": "E-Hentai",
+            "language": "none",
+            "homeUrl": "https://e-hentai.org"
+          },
+          {
+            "id": "6140480779421365791",
+            "name": "E-Hentai",
+            "language": "other",
+            "homeUrl": "https://e-hentai.org"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Hennojin",
+        "packageName": "eu.kanade.tachiyomi.extension.all.hennojin",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.hennojin-v1.6.1.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.hennojin.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106001",
+        "versionName": "1.6.1",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "2486465102799235219",
+            "name": "Hennojin",
+            "language": "en",
+            "homeUrl": "https://hennojin.com"
+          },
+          {
+            "id": "6754172311859665554",
+            "name": "Hennojin",
+            "language": "ja",
+            "homeUrl": "https://hennojin.com"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: 3Hentai",
+        "packageName": "eu.kanade.tachiyomi.extension.all.hentai3",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.hentai3-v1.6.8.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.hentai3.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106008",
+        "versionName": "1.6.8",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "6915411826598362561",
+            "name": "3Hentai",
+            "language": "all",
+            "homeUrl": "https://3hentai.net"
+          },
+          {
+            "id": "7819216870104067677",
+            "name": "3Hentai",
+            "language": "en",
+            "homeUrl": "https://3hentai.net"
+          },
+          {
+            "id": "2859097949969075077",
+            "name": "3Hentai",
+            "language": "ja",
+            "homeUrl": "https://3hentai.net"
+          },
+          {
+            "id": "1633661983859923604",
+            "name": "3Hentai",
+            "language": "ko",
+            "homeUrl": "https://3hentai.net"
+          },
+          {
+            "id": "6260479722543828095",
+            "name": "3Hentai",
+            "language": "zh",
+            "homeUrl": "https://3hentai.net"
+          },
+          {
+            "id": "373755159908438683",
+            "name": "3Hentai",
+            "language": "es",
+            "homeUrl": "https://3hentai.net"
+          },
+          {
+            "id": "1132983959765816866",
+            "name": "3Hentai",
+            "language": "pt",
+            "homeUrl": "https://3hentai.net"
+          },
+          {
+            "id": "49558592523574241",
+            "name": "3Hentai",
+            "language": "id",
+            "homeUrl": "https://3hentai.net"
+          },
+          {
+            "id": "7615826761003926053",
+            "name": "3Hentai",
+            "language": "jv",
+            "homeUrl": "https://3hentai.net"
+          },
+          {
+            "id": "3940534831604021485",
+            "name": "3Hentai",
+            "language": "tl",
+            "homeUrl": "https://3hentai.net"
+          },
+          {
+            "id": "6096870058125388335",
+            "name": "3Hentai",
+            "language": "vi",
+            "homeUrl": "https://3hentai.net"
+          },
+          {
+            "id": "3039466073711396152",
+            "name": "3Hentai",
+            "language": "th",
+            "homeUrl": "https://3hentai.net"
+          },
+          {
+            "id": "3523364768003208635",
+            "name": "3Hentai",
+            "language": "my",
+            "homeUrl": "https://3hentai.net"
+          },
+          {
+            "id": "359674482170560410",
+            "name": "3Hentai",
+            "language": "tr",
+            "homeUrl": "https://3hentai.net"
+          },
+          {
+            "id": "4917651850397277037",
+            "name": "3Hentai",
+            "language": "ru",
+            "homeUrl": "https://3hentai.net"
+          },
+          {
+            "id": "3501213105339612791",
+            "name": "3Hentai",
+            "language": "uk",
+            "homeUrl": "https://3hentai.net"
+          },
+          {
+            "id": "7940950215101782907",
+            "name": "3Hentai",
+            "language": "pl",
+            "homeUrl": "https://3hentai.net"
+          },
+          {
+            "id": "7057309244033446342",
+            "name": "3Hentai",
+            "language": "de",
+            "homeUrl": "https://3hentai.net"
+          },
+          {
+            "id": "419728421305339582",
+            "name": "3Hentai",
+            "language": "it",
+            "homeUrl": "https://3hentai.net"
+          },
+          {
+            "id": "4290439286788644779",
+            "name": "3Hentai",
+            "language": "fr",
+            "homeUrl": "https://3hentai.net"
+          },
+          {
+            "id": "7640863230103182507",
+            "name": "3Hentai",
+            "language": "nl",
+            "homeUrl": "https://3hentai.net"
+          },
+          {
+            "id": "3862668659803323645",
+            "name": "3Hentai",
+            "language": "cs",
+            "homeUrl": "https://3hentai.net"
+          },
+          {
+            "id": "8643172240389130297",
+            "name": "3Hentai",
+            "language": "hu",
+            "homeUrl": "https://3hentai.net"
+          },
+          {
+            "id": "2158865776377405902",
+            "name": "3Hentai",
+            "language": "bg",
+            "homeUrl": "https://3hentai.net"
+          },
+          {
+            "id": "8884989104958593922",
+            "name": "3Hentai",
+            "language": "is",
+            "homeUrl": "https://3hentai.net"
+          },
+          {
+            "id": "5003216810967182175",
+            "name": "3Hentai",
+            "language": "la",
+            "homeUrl": "https://3hentai.net"
+          },
+          {
+            "id": "1533969146563051444",
+            "name": "3Hentai",
+            "language": "ar",
+            "homeUrl": "https://3hentai.net"
+          },
+          {
+            "id": "8630005846383434774",
+            "name": "3Hentai",
+            "language": "ceb",
+            "homeUrl": "https://3hentai.net"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: HentaiEnvy",
+        "packageName": "eu.kanade.tachiyomi.extension.all.hentaienvy",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.hentaienvy-v1.6.13.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.hentaienvy.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106013",
+        "versionName": "1.6.13",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "8073115021554725655",
+            "name": "HentaiEnvy",
+            "language": "en",
+            "homeUrl": "https://hentaienvy.com"
+          },
+          {
+            "id": "7983253093172640758",
+            "name": "HentaiEnvy",
+            "language": "ja",
+            "homeUrl": "https://hentaienvy.com"
+          },
+          {
+            "id": "351350516671223209",
+            "name": "HentaiEnvy",
+            "language": "es",
+            "homeUrl": "https://hentaienvy.com"
+          },
+          {
+            "id": "1191404418837235865",
+            "name": "HentaiEnvy",
+            "language": "fr",
+            "homeUrl": "https://hentaienvy.com"
+          },
+          {
+            "id": "2611030308394588473",
+            "name": "HentaiEnvy",
+            "language": "ko",
+            "homeUrl": "https://hentaienvy.com"
+          },
+          {
+            "id": "2455783957781415791",
+            "name": "HentaiEnvy",
+            "language": "de",
+            "homeUrl": "https://hentaienvy.com"
+          },
+          {
+            "id": "6651113074608915226",
+            "name": "HentaiEnvy",
+            "language": "ru",
+            "homeUrl": "https://hentaienvy.com"
+          },
+          {
+            "id": "918989295758523524",
+            "name": "HentaiEnvy",
+            "language": "all",
+            "homeUrl": "https://hentaienvy.com"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: HentaiEra",
+        "packageName": "eu.kanade.tachiyomi.extension.all.hentaiera",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.hentaiera-v1.6.14.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.hentaiera.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106014",
+        "versionName": "1.6.14",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "647637185891033517",
+            "name": "HentaiEra",
+            "language": "en",
+            "homeUrl": "https://hentaiera.com"
+          },
+          {
+            "id": "2492666945996599997",
+            "name": "HentaiEra",
+            "language": "ja",
+            "homeUrl": "https://hentaiera.com"
+          },
+          {
+            "id": "1720815810677381837",
+            "name": "HentaiEra",
+            "language": "es",
+            "homeUrl": "https://hentaiera.com"
+          },
+          {
+            "id": "6887659515539839354",
+            "name": "HentaiEra",
+            "language": "fr",
+            "homeUrl": "https://hentaiera.com"
+          },
+          {
+            "id": "5930644847758440964",
+            "name": "HentaiEra",
+            "language": "ko",
+            "homeUrl": "https://hentaiera.com"
+          },
+          {
+            "id": "1901100795183424105",
+            "name": "HentaiEra",
+            "language": "de",
+            "homeUrl": "https://hentaiera.com"
+          },
+          {
+            "id": "4966955732363898584",
+            "name": "HentaiEra",
+            "language": "ru",
+            "homeUrl": "https://hentaiera.com"
+          },
+          {
+            "id": "5238899243957092391",
+            "name": "HentaiEra",
+            "language": "all",
+            "homeUrl": "https://hentaiera.com"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: HentaiPaw",
+        "packageName": "eu.kanade.tachiyomi.extension.all.hentaipaw",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.hentaipaw-v1.6.12.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.hentaipaw.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106012",
+        "versionName": "1.6.12",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "1884039837211773334",
+            "name": "HentaiPaw",
+            "language": "all",
+            "homeUrl": "https://hentaipaw.com"
+          },
+          {
+            "id": "4635519865627921323",
+            "name": "HentaiPaw",
+            "language": "en",
+            "homeUrl": "https://hentaipaw.com"
+          },
+          {
+            "id": "6277541740282857535",
+            "name": "HentaiPaw",
+            "language": "fr",
+            "homeUrl": "https://hentaipaw.com"
+          },
+          {
+            "id": "3606888019904737801",
+            "name": "HentaiPaw",
+            "language": "ja",
+            "homeUrl": "https://hentaipaw.com"
+          },
+          {
+            "id": "3499238980824403430",
+            "name": "HentaiPaw",
+            "language": "zh",
+            "homeUrl": "https://hentaipaw.com"
+          },
+          {
+            "id": "4834576328044670767",
+            "name": "HentaiPaw",
+            "language": "es",
+            "homeUrl": "https://hentaipaw.com"
+          },
+          {
+            "id": "4428022984664108705",
+            "name": "HentaiPaw",
+            "language": "ko",
+            "homeUrl": "https://hentaipaw.com"
+          },
+          {
+            "id": "8830170645910359867",
+            "name": "HentaiPaw",
+            "language": "pt",
+            "homeUrl": "https://hentaipaw.com"
+          },
+          {
+            "id": "7077594014657192117",
+            "name": "HentaiPaw",
+            "language": "ru",
+            "homeUrl": "https://hentaipaw.com"
+          },
+          {
+            "id": "3767842347410755833",
+            "name": "HentaiPaw",
+            "language": "it",
+            "homeUrl": "https://hentaipaw.com"
+          },
+          {
+            "id": "6343318236506364196",
+            "name": "HentaiPaw",
+            "language": "de",
+            "homeUrl": "https://hentaipaw.com"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: HentaiZap",
+        "packageName": "eu.kanade.tachiyomi.extension.all.hentaizap",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.hentaizap-v1.6.14.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.hentaizap.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106014",
+        "versionName": "1.6.14",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "3055889891446984546",
+            "name": "HentaiZap",
+            "language": "en",
+            "homeUrl": "https://hentaizap.com"
+          },
+          {
+            "id": "6555947477839387123",
+            "name": "HentaiZap",
+            "language": "ja",
+            "homeUrl": "https://hentaizap.com"
+          },
+          {
+            "id": "4825793506555725623",
+            "name": "HentaiZap",
+            "language": "es",
+            "homeUrl": "https://hentaizap.com"
+          },
+          {
+            "id": "7896453910191786163",
+            "name": "HentaiZap",
+            "language": "fr",
+            "homeUrl": "https://hentaizap.com"
+          },
+          {
+            "id": "9190914504602528025",
+            "name": "HentaiZap",
+            "language": "ko",
+            "homeUrl": "https://hentaizap.com"
+          },
+          {
+            "id": "1397842818609440667",
+            "name": "HentaiZap",
+            "language": "de",
+            "homeUrl": "https://hentaizap.com"
+          },
+          {
+            "id": "6614026304171193007",
+            "name": "HentaiZap",
+            "language": "ru",
+            "homeUrl": "https://hentaizap.com"
+          },
+          {
+            "id": "279262715881564190",
+            "name": "HentaiZap",
+            "language": "all",
+            "homeUrl": "https://hentaizap.com"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Hitomi",
+        "packageName": "eu.kanade.tachiyomi.extension.all.hitomi",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.hitomi-v1.6.44.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.hitomi.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106044",
+        "versionName": "1.6.44",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "690123758188633713",
+            "name": "Hitomi",
+            "language": "all",
+            "homeUrl": "https://hitomi.la"
+          },
+          {
+            "id": "8758194323514078879",
+            "name": "Hitomi",
+            "language": "en",
+            "homeUrl": "https://hitomi.la"
+          },
+          {
+            "id": "1151065481637272954",
+            "name": "Hitomi",
+            "language": "id",
+            "homeUrl": "https://hitomi.la"
+          },
+          {
+            "id": "6508906416202704914",
+            "name": "Hitomi",
+            "language": "jv",
+            "homeUrl": "https://hitomi.la"
+          },
+          {
+            "id": "6511868096744396893",
+            "name": "Hitomi",
+            "language": "ca",
+            "homeUrl": "https://hitomi.la"
+          },
+          {
+            "id": "4174246577531268343",
+            "name": "Hitomi",
+            "language": "ceb",
+            "homeUrl": "https://hitomi.la"
+          },
+          {
+            "id": "6252839110189358321",
+            "name": "Hitomi",
+            "language": "cs",
+            "homeUrl": "https://hitomi.la"
+          },
+          {
+            "id": "846229581721942637",
+            "name": "Hitomi",
+            "language": "da",
+            "homeUrl": "https://hitomi.la"
+          },
+          {
+            "id": "3527959698638681794",
+            "name": "Hitomi",
+            "language": "de",
+            "homeUrl": "https://hitomi.la"
+          },
+          {
+            "id": "3137387913459348191",
+            "name": "Hitomi",
+            "language": "et",
+            "homeUrl": "https://hitomi.la"
+          },
+          {
+            "id": "4675241818028365305",
+            "name": "Hitomi",
+            "language": "es",
+            "homeUrl": "https://hitomi.la"
+          },
+          {
+            "id": "2806629479137588090",
+            "name": "Hitomi",
+            "language": "eo",
+            "homeUrl": "https://hitomi.la"
+          },
+          {
+            "id": "2485667029890093714",
+            "name": "Hitomi",
+            "language": "fr",
+            "homeUrl": "https://hitomi.la"
+          },
+          {
+            "id": "6889006204051558344",
+            "name": "Hitomi",
+            "language": "it",
+            "homeUrl": "https://hitomi.la"
+          },
+          {
+            "id": "1934919967422980093",
+            "name": "Hitomi",
+            "language": "hi",
+            "homeUrl": "https://hitomi.la"
+          },
+          {
+            "id": "5925216506653833737",
+            "name": "Hitomi",
+            "language": "hu",
+            "homeUrl": "https://hitomi.la"
+          },
+          {
+            "id": "721961972020678864",
+            "name": "Hitomi",
+            "language": "pl",
+            "homeUrl": "https://hitomi.la"
+          },
+          {
+            "id": "5342308195627947507",
+            "name": "Hitomi",
+            "language": "pt",
+            "homeUrl": "https://hitomi.la"
+          },
+          {
+            "id": "3818599797217502124",
+            "name": "Hitomi",
+            "language": "vi",
+            "homeUrl": "https://hitomi.la"
+          },
+          {
+            "id": "5379755699214980223",
+            "name": "Hitomi",
+            "language": "tr",
+            "homeUrl": "https://hitomi.la"
+          },
+          {
+            "id": "3909280091773603050",
+            "name": "Hitomi",
+            "language": "ru",
+            "homeUrl": "https://hitomi.la"
+          },
+          {
+            "id": "4074034220834832549",
+            "name": "Hitomi",
+            "language": "uk",
+            "homeUrl": "https://hitomi.la"
+          },
+          {
+            "id": "6776904750010591906",
+            "name": "Hitomi",
+            "language": "ar",
+            "homeUrl": "https://hitomi.la"
+          },
+          {
+            "id": "9053782715781498920",
+            "name": "Hitomi",
+            "language": "ko",
+            "homeUrl": "https://hitomi.la"
+          },
+          {
+            "id": "1859528116737393976",
+            "name": "Hitomi",
+            "language": "zh",
+            "homeUrl": "https://hitomi.la"
+          },
+          {
+            "id": "7152495211541141858",
+            "name": "Hitomi",
+            "language": "ja",
+            "homeUrl": "https://hitomi.la"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: HNI-Scantrad",
+        "packageName": "eu.kanade.tachiyomi.extension.all.hniscantrad",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.hniscantrad-v1.6.11.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.hniscantrad.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106011",
+        "versionName": "1.6.11",
+        "contentWarning": "CONTENT_WARNING_SAFE",
+        "sources": [
+          {
+            "id": "4972198006998831006",
+            "name": "HNI-Scantrad",
+            "language": "all",
+            "homeUrl": "https://hni-scantrad.net"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: IMHentai",
+        "packageName": "eu.kanade.tachiyomi.extension.all.imhentai",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.imhentai-v1.6.28.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.imhentai.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106028",
+        "versionName": "1.6.28",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "1797754663718263026",
+            "name": "IMHentai",
+            "language": "en",
+            "homeUrl": "https://imhentai.xxx"
+          },
+          {
+            "id": "2843704102372436364",
+            "name": "IMHentai",
+            "language": "ja",
+            "homeUrl": "https://imhentai.xxx"
+          },
+          {
+            "id": "1600533831542201953",
+            "name": "IMHentai",
+            "language": "es",
+            "homeUrl": "https://imhentai.xxx"
+          },
+          {
+            "id": "6518732459102419415",
+            "name": "IMHentai",
+            "language": "fr",
+            "homeUrl": "https://imhentai.xxx"
+          },
+          {
+            "id": "520535890722709208",
+            "name": "IMHentai",
+            "language": "ko",
+            "homeUrl": "https://imhentai.xxx"
+          },
+          {
+            "id": "341676138799608238",
+            "name": "IMHentai",
+            "language": "de",
+            "homeUrl": "https://imhentai.xxx"
+          },
+          {
+            "id": "7505608677115153818",
+            "name": "IMHentai",
+            "language": "ru",
+            "homeUrl": "https://imhentai.xxx"
+          },
+          {
+            "id": "3395462671769287908",
+            "name": "IMHentai",
+            "language": "all",
+            "homeUrl": "https://imhentai.xxx"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Punk Records",
+        "packageName": "eu.kanade.tachiyomi.extension.all.littlegarden",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.littlegarden-v1.6.4.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.littlegarden.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106004",
+        "versionName": "1.6.4",
+        "contentWarning": "CONTENT_WARNING_SAFE",
+        "sources": [
+          {
+            "id": "4646674279369583651",
+            "name": "Punk Records",
+            "language": "fr",
+            "homeUrl": "https://punkrecordz.com"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Manga18Me",
+        "packageName": "eu.kanade.tachiyomi.extension.all.manga18me",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.manga18me-v1.6.2.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.manga18me.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106002",
+        "versionName": "1.6.2",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "1353606378087565589",
+            "name": "Manga18.me",
+            "language": "all",
+            "homeUrl": "https://manga18.me"
+          },
+          {
+            "id": "6244055465910932489",
+            "name": "Manga18.me",
+            "language": "en",
+            "homeUrl": "https://manga18.me"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Manga Ball",
+        "packageName": "eu.kanade.tachiyomi.extension.all.mangaball",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.mangaball-v1.6.8.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.mangaball.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106008",
+        "versionName": "1.6.8",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "5763592680824441822",
+            "name": "Manga Ball",
+            "language": "ar",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "8745608410209813897",
+            "name": "Manga Ball",
+            "language": "bg",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "215476983335793342",
+            "name": "Manga Ball",
+            "language": "bn",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "9084885867242726177",
+            "name": "Manga Ball",
+            "language": "ca",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "7169636154814402936",
+            "name": "Manga Ball",
+            "language": "cs",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "3523848676838462162",
+            "name": "Manga Ball",
+            "language": "da",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "1966498126669070992",
+            "name": "Manga Ball",
+            "language": "de",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "5586454452949519981",
+            "name": "Manga Ball",
+            "language": "el",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "1448906013733277368",
+            "name": "Manga Ball",
+            "language": "en",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "2111498029521981284",
+            "name": "Manga Ball",
+            "language": "es",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "5041529786391483797",
+            "name": "Manga Ball",
+            "language": "fa",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "5403969342368317365",
+            "name": "Manga Ball",
+            "language": "fi",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "4804845656972446863",
+            "name": "Manga Ball",
+            "language": "fr",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "2439898977058946574",
+            "name": "Manga Ball",
+            "language": "he",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "3325308670866777803",
+            "name": "Manga Ball",
+            "language": "hi",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "34408487862399605",
+            "name": "Manga Ball",
+            "language": "hu",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "2825403839562372201",
+            "name": "Manga Ball",
+            "language": "id",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "3556430745170330371",
+            "name": "Manga Ball",
+            "language": "it",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "7073775592097997189",
+            "name": "Manga Ball",
+            "language": "is",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "3534664804437641640",
+            "name": "Manga Ball",
+            "language": "ja",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "6595061459576629533",
+            "name": "Manga Ball",
+            "language": "ko",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "8772354233322170397",
+            "name": "Manga Ball",
+            "language": "kn",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "4574102257618973368",
+            "name": "Manga Ball",
+            "language": "ml",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "8221555371810647857",
+            "name": "Manga Ball",
+            "language": "ms",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "615885128031081811",
+            "name": "Manga Ball",
+            "language": "ne",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "5484157652338210397",
+            "name": "Manga Ball",
+            "language": "nl",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "3777339391626194173",
+            "name": "Manga Ball",
+            "language": "no",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "5768573366655393544",
+            "name": "Manga Ball",
+            "language": "pl",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "35546023386335815",
+            "name": "Manga Ball",
+            "language": "pt-BR",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "3357030332736127152",
+            "name": "Manga Ball",
+            "language": "ro",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "7203647082681930008",
+            "name": "Manga Ball",
+            "language": "ru",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "8131533018433339643",
+            "name": "Manga Ball",
+            "language": "sk",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "1966275254426034210",
+            "name": "Manga Ball",
+            "language": "sl",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "7985165645382797194",
+            "name": "Manga Ball",
+            "language": "sq",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "4654428466578189678",
+            "name": "Manga Ball",
+            "language": "sr",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "4940984854904039527",
+            "name": "Manga Ball",
+            "language": "sv",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "1133911619191823359",
+            "name": "Manga Ball",
+            "language": "ta",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "6778483817278233868",
+            "name": "Manga Ball",
+            "language": "th",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "8648105733020574748",
+            "name": "Manga Ball",
+            "language": "tr",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "6193642890428176406",
+            "name": "Manga Ball",
+            "language": "uk",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "117702463567484484",
+            "name": "Manga Ball",
+            "language": "vi",
+            "homeUrl": "https://mangaball.com"
+          },
+          {
+            "id": "1555837267200004397",
+            "name": "Manga Ball",
+            "language": "zh",
+            "homeUrl": "https://mangaball.com"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: MangaDex",
+        "packageName": "eu.kanade.tachiyomi.extension.all.mangadex",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.mangadex-v1.6.6.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.mangadex.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106006",
+        "versionName": "1.6.6",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "6404943692147160087",
+            "name": "MangaDex",
+            "language": "all",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "4638673959522768501",
+            "name": "MangaDex",
+            "language": "af",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "987803387023224960",
+            "name": "MangaDex",
+            "language": "sq",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "3339599426223341161",
+            "name": "MangaDex",
+            "language": "ar",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "9127464796236242233",
+            "name": "MangaDex",
+            "language": "az",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "1553736397938752611",
+            "name": "MangaDex",
+            "language": "eu",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "3601180820582582605",
+            "name": "MangaDex",
+            "language": "be",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "4150470519566206911",
+            "name": "MangaDex",
+            "language": "bn",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "5463447640980279236",
+            "name": "MangaDex",
+            "language": "bg",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "1347402746269051958",
+            "name": "MangaDex",
+            "language": "my",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "5860541308324630662",
+            "name": "MangaDex",
+            "language": "ca",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "5148895169070562838",
+            "name": "MangaDex",
+            "language": "zh-Hans",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "1493666528525752601",
+            "name": "MangaDex",
+            "language": "zh-Hant",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "2072928884077964642",
+            "name": "MangaDex",
+            "language": "cv",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "8548374501079910130",
+            "name": "MangaDex",
+            "language": "hr",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "3578612018159256808",
+            "name": "MangaDex",
+            "language": "cs",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "425785191804166217",
+            "name": "MangaDex",
+            "language": "da",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "6750440049024086587",
+            "name": "MangaDex",
+            "language": "nl",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "2499283573021220255",
+            "name": "MangaDex",
+            "language": "en",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "2819252027406613931",
+            "name": "MangaDex",
+            "language": "eo",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "8773024089257004344",
+            "name": "MangaDex",
+            "language": "et",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "8578871918181236609",
+            "name": "MangaDex",
+            "language": "fil",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "8254121249433835847",
+            "name": "MangaDex",
+            "language": "fi",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "4505830566611664829",
+            "name": "MangaDex",
+            "language": "fr",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "8952567078513962586",
+            "name": "MangaDex",
+            "language": "ka",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "5098537545549490547",
+            "name": "MangaDex",
+            "language": "de",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "3260701926561129943",
+            "name": "MangaDex",
+            "language": "el",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "1424273154577029558",
+            "name": "MangaDex",
+            "language": "he",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "6840513937945146538",
+            "name": "MangaDex",
+            "language": "hi",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "4284949320785450865",
+            "name": "MangaDex",
+            "language": "hu",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "3686775439235747344",
+            "name": "MangaDex",
+            "language": "ga",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "3807502156582598786",
+            "name": "MangaDex",
+            "language": "id",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "1952071260038453057",
+            "name": "MangaDex",
+            "language": "it",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "1411768577036936240",
+            "name": "MangaDex",
+            "language": "ja",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "1573550798452063564",
+            "name": "MangaDex",
+            "language": "jv",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "8884149958776527952",
+            "name": "MangaDex",
+            "language": "kk",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "3285208643537017688",
+            "name": "MangaDex",
+            "language": "ko",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "764587568075398530",
+            "name": "MangaDex",
+            "language": "la",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "737986167355114438",
+            "name": "MangaDex",
+            "language": "lt",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "1471784905273036181",
+            "name": "MangaDex",
+            "language": "ms",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "5967745367608513818",
+            "name": "MangaDex",
+            "language": "mn",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "954368055061084457",
+            "name": "MangaDex",
+            "language": "ne",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "4872213291993424667",
+            "name": "MangaDex",
+            "language": "no",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "3781216447842245147",
+            "name": "MangaDex",
+            "language": "fa",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "8033579885162383068",
+            "name": "MangaDex",
+            "language": "pl",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "2655149515337070132",
+            "name": "MangaDex",
+            "language": "pt-BR",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "5189216366882819742",
+            "name": "MangaDex",
+            "language": "pt",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "4774459486579224459",
+            "name": "MangaDex",
+            "language": "ro",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "2098905203823335614",
+            "name": "MangaDex",
+            "language": "ru",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "3507378005483435886",
+            "name": "MangaDex",
+            "language": "sr",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "2875503798326600410",
+            "name": "MangaDex",
+            "language": "sk",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "4938773340256184018",
+            "name": "MangaDex",
+            "language": "es-419",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "6400665728063187402",
+            "name": "MangaDex",
+            "language": "es",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "1145824452519314725",
+            "name": "MangaDex",
+            "language": "sv",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "4273071356706429527",
+            "name": "MangaDex",
+            "language": "ta",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "6886894829142702925",
+            "name": "MangaDex",
+            "language": "te",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "1713554459881080228",
+            "name": "MangaDex",
+            "language": "th",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "3846770256925560569",
+            "name": "MangaDex",
+            "language": "tr",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "5779037855201976894",
+            "name": "MangaDex",
+            "language": "uk",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "72800122520214493",
+            "name": "MangaDex",
+            "language": "ur",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "2838715564514827672",
+            "name": "MangaDex",
+            "language": "uz",
+            "homeUrl": "https://mangadex.org"
+          },
+          {
+            "id": "9194073792736219759",
+            "name": "MangaDex",
+            "language": "vi",
+            "homeUrl": "https://mangadex.org"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: MangaFire",
+        "packageName": "eu.kanade.tachiyomi.extension.all.mangafire",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.mangafire-v1.6.41.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.mangafire.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106041",
+        "versionName": "1.6.41",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "6084907896154116083",
+            "name": "MangaFire",
+            "language": "en",
+            "homeUrl": "https://mangafire.to"
+          },
+          {
+            "id": "8098539940032331958",
+            "name": "MangaFire",
+            "language": "es",
+            "homeUrl": "https://mangafire.to"
+          },
+          {
+            "id": "3849324770075062403",
+            "name": "MangaFire",
+            "language": "es-419",
+            "homeUrl": "https://mangafire.to"
+          },
+          {
+            "id": "6228021941803932286",
+            "name": "MangaFire",
+            "language": "fr",
+            "homeUrl": "https://mangafire.to"
+          },
+          {
+            "id": "524110931382140732",
+            "name": "MangaFire",
+            "language": "ja",
+            "homeUrl": "https://mangafire.to"
+          },
+          {
+            "id": "758400875161895515",
+            "name": "MangaFire",
+            "language": "pt",
+            "homeUrl": "https://mangafire.to"
+          },
+          {
+            "id": "7842137233968841729",
+            "name": "MangaFire",
+            "language": "pt-BR",
+            "homeUrl": "https://mangafire.to"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Manga Million",
+        "packageName": "eu.kanade.tachiyomi.extension.all.mangamillion",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.mangamillion-v1.6.3.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.mangamillion.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106003",
+        "versionName": "1.6.3",
+        "contentWarning": "CONTENT_WARNING_SAFE",
+        "sources": [
+          {
+            "id": "5427621842719614942",
+            "name": "Manga Million",
+            "language": "en",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "5892305961700928875",
+            "name": "Manga Million",
+            "language": "zh-TW",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "2911411952354074492",
+            "name": "Manga Million",
+            "language": "th",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "4065610833485359391",
+            "name": "Manga Million",
+            "language": "fr",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "4577634664648892329",
+            "name": "Manga Million",
+            "language": "ko-KR",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "8223155082496415999",
+            "name": "Manga Million",
+            "language": "es",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "2734295754625319424",
+            "name": "Manga Million",
+            "language": "it",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "5083522112166110729",
+            "name": "Manga Million",
+            "language": "de",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "268819630254308822",
+            "name": "Manga Million",
+            "language": "pt-BR",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "2891770365728881681",
+            "name": "Manga Million",
+            "language": "es-MX",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "1593100200301948195",
+            "name": "Manga Million",
+            "language": "zh-CN",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "8091532565068406212",
+            "name": "Manga Million",
+            "language": "es-AR",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "887261003174638631",
+            "name": "Manga Million",
+            "language": "pl",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "915698175702500457",
+            "name": "Manga Million",
+            "language": "vi",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "8658975145651377636",
+            "name": "Manga Million",
+            "language": "el",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "4612647476728832671",
+            "name": "Manga Million",
+            "language": "sv",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "924136623947569832",
+            "name": "Manga Million",
+            "language": "tl",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "1026064463101598575",
+            "name": "Manga Million",
+            "language": "id",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "6213822016958763806",
+            "name": "Manga Million",
+            "language": "hi",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "5282995690670742677",
+            "name": "Manga Million",
+            "language": "km",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "4359581031612948871",
+            "name": "Manga Million",
+            "language": "tr",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "4931345632004567033",
+            "name": "Manga Million",
+            "language": "zh-HK",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "7072636103024322731",
+            "name": "Manga Million",
+            "language": "cs",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "9147091841035376048",
+            "name": "Manga Million",
+            "language": "ru",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "7668176795520775072",
+            "name": "Manga Million",
+            "language": "pt",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "8929911308540155494",
+            "name": "Manga Million",
+            "language": "ar",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "15590040638864887",
+            "name": "Manga Million",
+            "language": "ca",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "5551097741572713208",
+            "name": "Manga Million",
+            "language": "zu",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "2315850565371135870",
+            "name": "Manga Million",
+            "language": "hu",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "5584992036496630079",
+            "name": "Manga Million",
+            "language": "fi",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "2666027548234219457",
+            "name": "Manga Million",
+            "language": "sr",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "4441155752668321511",
+            "name": "Manga Million",
+            "language": "ro",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "7011243828207286492",
+            "name": "Manga Million",
+            "language": "ms",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "7289714396368196914",
+            "name": "Manga Million",
+            "language": "nl",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "929579237282545340",
+            "name": "Manga Million",
+            "language": "da",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "6834657567401900124",
+            "name": "Manga Million",
+            "language": "no",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "3631292524952989029",
+            "name": "Manga Million",
+            "language": "af",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "2724363928085370876",
+            "name": "Manga Million",
+            "language": "am",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "5387489493086876209",
+            "name": "Manga Million",
+            "language": "as",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "74723524335557167",
+            "name": "Manga Million",
+            "language": "be",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "4216116073244413401",
+            "name": "Manga Million",
+            "language": "bg",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "5558676463076824263",
+            "name": "Manga Million",
+            "language": "bho",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "3018745948328779152",
+            "name": "Manga Million",
+            "language": "bo",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "8386412190074568800",
+            "name": "Manga Million",
+            "language": "ceb",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "1589325780108086386",
+            "name": "Manga Million",
+            "language": "cnr",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "6358192501298664077",
+            "name": "Manga Million",
+            "language": "cy",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "3338743057973942273",
+            "name": "Manga Million",
+            "language": "doi",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "5117224405152253202",
+            "name": "Manga Million",
+            "language": "dv",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "8543983008898706725",
+            "name": "Manga Million",
+            "language": "ee",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "6667796628019328824",
+            "name": "Manga Million",
+            "language": "et",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "1092903932409577182",
+            "name": "Manga Million",
+            "language": "eu",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "5825756469321632200",
+            "name": "Manga Million",
+            "language": "ga",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "4008356879355300750",
+            "name": "Manga Million",
+            "language": "gl",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "112772419269752319",
+            "name": "Manga Million",
+            "language": "gn",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "1475200675181211833",
+            "name": "Manga Million",
+            "language": "gu",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "8931530813150822045",
+            "name": "Manga Million",
+            "language": "haw",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "6721398754773423468",
+            "name": "Manga Million",
+            "language": "he",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "5979003215867695313",
+            "name": "Manga Million",
+            "language": "hmn",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "205807037691459493",
+            "name": "Manga Million",
+            "language": "hr",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "552427325553042322",
+            "name": "Manga Million",
+            "language": "hy",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "8941426273009664978",
+            "name": "Manga Million",
+            "language": "ig",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "5112376028850012057",
+            "name": "Manga Million",
+            "language": "ilo",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "7396900340998325806",
+            "name": "Manga Million",
+            "language": "is",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "668705648188269062",
+            "name": "Manga Million",
+            "language": "ka",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "5129348722421252665",
+            "name": "Manga Million",
+            "language": "kn",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "1887628834357661808",
+            "name": "Manga Million",
+            "language": "kok",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "6172049937493802478",
+            "name": "Manga Million",
+            "language": "la",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "3446817490931327750",
+            "name": "Manga Million",
+            "language": "lb",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "6781611018446292424",
+            "name": "Manga Million",
+            "language": "lg",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "186474585481417758",
+            "name": "Manga Million",
+            "language": "ln",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "1323735580513513869",
+            "name": "Manga Million",
+            "language": "lo",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "8452234242377665525",
+            "name": "Manga Million",
+            "language": "lt",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "2439033374206567907",
+            "name": "Manga Million",
+            "language": "lus",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "928811675895839594",
+            "name": "Manga Million",
+            "language": "lv",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "4523356718200470668",
+            "name": "Manga Million",
+            "language": "mai",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "4309710104190905905",
+            "name": "Manga Million",
+            "language": "mg",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "1086559103330444392",
+            "name": "Manga Million",
+            "language": "mi",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "5359692889871618781",
+            "name": "Manga Million",
+            "language": "mk",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "7641490256991935246",
+            "name": "Manga Million",
+            "language": "ml",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "4536742856700281497",
+            "name": "Manga Million",
+            "language": "mn",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "5811901247190415780",
+            "name": "Manga Million",
+            "language": "mni",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "4345174336752891639",
+            "name": "Manga Million",
+            "language": "mr",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "7787356654974754550",
+            "name": "Manga Million",
+            "language": "mt",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "4800648865078737843",
+            "name": "Manga Million",
+            "language": "mww",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "1802992798406129052",
+            "name": "Manga Million",
+            "language": "my",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "6689704801281094754",
+            "name": "Manga Million",
+            "language": "ne",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "5897946776363059777",
+            "name": "Manga Million",
+            "language": "nso",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "4939099015813575199",
+            "name": "Manga Million",
+            "language": "ny",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "4981801343671181438",
+            "name": "Manga Million",
+            "language": "or",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "5588923649729104048",
+            "name": "Manga Million",
+            "language": "pa",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "2249151303899858757",
+            "name": "Manga Million",
+            "language": "qu",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "9222598220899280074",
+            "name": "Manga Million",
+            "language": "ro-MD",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "4383326882432232725",
+            "name": "Manga Million",
+            "language": "rw",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "8028445692840375802",
+            "name": "Manga Million",
+            "language": "sa",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "8085814830678949590",
+            "name": "Manga Million",
+            "language": "sd",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "8389235245594996421",
+            "name": "Manga Million",
+            "language": "si",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "5129922190807736746",
+            "name": "Manga Million",
+            "language": "sk",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "7699490908204038470",
+            "name": "Manga Million",
+            "language": "sl",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "4823638889764957944",
+            "name": "Manga Million",
+            "language": "sm",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "2498847956286711932",
+            "name": "Manga Million",
+            "language": "sn",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "2214921022051163417",
+            "name": "Manga Million",
+            "language": "sw",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "2387145796512839007",
+            "name": "Manga Million",
+            "language": "ta",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "3410467517391157548",
+            "name": "Manga Million",
+            "language": "te",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "8682211298851595282",
+            "name": "Manga Million",
+            "language": "ts",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "4271245827756537297",
+            "name": "Manga Million",
+            "language": "uk",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "2339118782898784757",
+            "name": "Manga Million",
+            "language": "xh",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "5256277817512389247",
+            "name": "Manga Million",
+            "language": "yi",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          },
+          {
+            "id": "6036938223018876930",
+            "name": "Manga Million",
+            "language": "yo",
+            "homeUrl": "https://mangamillion.shueisha.co.jp"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: MANGA Plus by SHUEISHA",
+        "packageName": "eu.kanade.tachiyomi.extension.all.mangaplus",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.mangaplus-v1.6.69.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.mangaplus.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106069",
+        "versionName": "1.6.69",
+        "contentWarning": "CONTENT_WARNING_SAFE",
+        "sources": [
+          {
+            "id": "1998944621602463790",
+            "name": "MANGA Plus by SHUEISHA",
+            "language": "en",
+            "homeUrl": "https://mangaplus.shueisha.co.jp"
+          },
+          {
+            "id": "1286073245950890830",
+            "name": "MANGA Plus by SHUEISHA",
+            "language": "es",
+            "homeUrl": "https://mangaplus.shueisha.co.jp"
+          },
+          {
+            "id": "7642759409549978864",
+            "name": "MANGA Plus by SHUEISHA",
+            "language": "fr",
+            "homeUrl": "https://mangaplus.shueisha.co.jp"
+          },
+          {
+            "id": "932564577108614127",
+            "name": "MANGA Plus by SHUEISHA",
+            "language": "id",
+            "homeUrl": "https://mangaplus.shueisha.co.jp"
+          },
+          {
+            "id": "3444662672352788181",
+            "name": "MANGA Plus by SHUEISHA",
+            "language": "pt-BR",
+            "homeUrl": "https://mangaplus.shueisha.co.jp"
+          },
+          {
+            "id": "3520485566708512181",
+            "name": "MANGA Plus by SHUEISHA",
+            "language": "ru",
+            "homeUrl": "https://mangaplus.shueisha.co.jp"
+          },
+          {
+            "id": "6345211913721743017",
+            "name": "MANGA Plus by SHUEISHA",
+            "language": "th",
+            "homeUrl": "https://mangaplus.shueisha.co.jp"
+          },
+          {
+            "id": "4696259977267090434",
+            "name": "MANGA Plus by SHUEISHA",
+            "language": "vi",
+            "homeUrl": "https://mangaplus.shueisha.co.jp"
+          },
+          {
+            "id": "1893513843840146580",
+            "name": "MANGA Plus by SHUEISHA",
+            "language": "de",
+            "homeUrl": "https://mangaplus.shueisha.co.jp"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: NHentai",
+        "packageName": "eu.kanade.tachiyomi.extension.all.nhentai",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.nhentai-v1.6.2.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.nhentai.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106002",
+        "versionName": "1.6.2",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "7309872737163460316",
+            "name": "NHentai",
+            "language": "all",
+            "homeUrl": "https://nhentai.net"
+          },
+          {
+            "id": "3122156392225024195",
+            "name": "NHentai",
+            "language": "en",
+            "homeUrl": "https://nhentai.net"
+          },
+          {
+            "id": "4726175775739752699",
+            "name": "NHentai",
+            "language": "ja",
+            "homeUrl": "https://nhentai.net"
+          },
+          {
+            "id": "2203215402871965477",
+            "name": "NHentai",
+            "language": "zh",
+            "homeUrl": "https://nhentai.net"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: NHentai.xxx",
+        "packageName": "eu.kanade.tachiyomi.extension.all.nhentaixxx",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.nhentaixxx-v1.6.13.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.nhentaixxx.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106013",
+        "versionName": "1.6.13",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "1759845183972082995",
+            "name": "NHentai.xxx",
+            "language": "en",
+            "homeUrl": "https://nhentai.xxx"
+          },
+          {
+            "id": "5939253174175011564",
+            "name": "NHentai.xxx",
+            "language": "ja",
+            "homeUrl": "https://nhentai.xxx"
+          },
+          {
+            "id": "560822675588930101",
+            "name": "NHentai.xxx",
+            "language": "zh",
+            "homeUrl": "https://nhentai.xxx"
+          },
+          {
+            "id": "2384499981488817067",
+            "name": "NHentai.xxx",
+            "language": "all",
+            "homeUrl": "https://nhentai.xxx"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Niadd",
+        "packageName": "eu.kanade.tachiyomi.extension.all.niadd",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.niadd-v1.6.8.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.niadd.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106008",
+        "versionName": "1.6.8",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "7623485147777438032",
+            "name": "Niadd",
+            "language": "pt-BR",
+            "homeUrl": "https://br.niadd.com"
+          },
+          {
+            "id": "6237269852978906906",
+            "name": "Niadd",
+            "language": "en",
+            "homeUrl": "https://www.niadd.com"
+          },
+          {
+            "id": "1369970040009723082",
+            "name": "Niadd",
+            "language": "es",
+            "homeUrl": "https://es.niadd.com"
+          },
+          {
+            "id": "8223107200339513324",
+            "name": "Niadd",
+            "language": "it",
+            "homeUrl": "https://it.niadd.com"
+          },
+          {
+            "id": "1044418267385230402",
+            "name": "Niadd",
+            "language": "ru",
+            "homeUrl": "https://ru.niadd.com"
+          },
+          {
+            "id": "3358885026101433827",
+            "name": "Niadd",
+            "language": "de",
+            "homeUrl": "https://de.niadd.com"
+          },
+          {
+            "id": "2892666872128744723",
+            "name": "Niadd",
+            "language": "fr",
+            "homeUrl": "https://fr.niadd.com"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: PandaChaika",
+        "packageName": "eu.kanade.tachiyomi.extension.all.pandachaika",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.pandachaika-v1.6.3.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.pandachaika.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106003",
+        "versionName": "1.6.3",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "8212157560459310944",
+            "name": "PandaChaika",
+            "language": "all",
+            "homeUrl": "https://panda.chaika.moe"
+          },
+          {
+            "id": "3599272016034823454",
+            "name": "PandaChaika",
+            "language": "en",
+            "homeUrl": "https://panda.chaika.moe"
+          },
+          {
+            "id": "7139811400769884559",
+            "name": "PandaChaika",
+            "language": "zh",
+            "homeUrl": "https://panda.chaika.moe"
+          },
+          {
+            "id": "3512076228855715276",
+            "name": "PandaChaika",
+            "language": "ja",
+            "homeUrl": "https://panda.chaika.moe"
+          },
+          {
+            "id": "2553504349329211397",
+            "name": "PandaChaika",
+            "language": "id",
+            "homeUrl": "https://panda.chaika.moe"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Pururin",
+        "packageName": "eu.kanade.tachiyomi.extension.all.pururin",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.pururin-v1.6.3.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.pururin.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106003",
+        "versionName": "1.6.3",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "4326152278746463981",
+            "name": "Pururin",
+            "language": "all",
+            "homeUrl": "https://pururin.me"
+          },
+          {
+            "id": "2221515250486218861",
+            "name": "Pururin",
+            "language": "en",
+            "homeUrl": "https://pururin.me"
+          },
+          {
+            "id": "995946880114959182",
+            "name": "Pururin",
+            "language": "ja",
+            "homeUrl": "https://pururin.me"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Mangago",
+        "packageName": "eu.kanade.tachiyomi.extension.en.mangago",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-en.mangago-v1.6.45.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.en.mangago.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106045",
+        "versionName": "1.6.45",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "2470059397662084186",
+            "name": "Mangago",
+            "language": "en",
+            "homeUrl": "https://www.mangago.me"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Mangakakalot",
+        "packageName": "eu.kanade.tachiyomi.extension.en.mangakakalot",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-en.mangakakalot-v1.6.31.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.en.mangakakalot.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106031",
+        "versionName": "1.6.31",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "2528986671771677900",
+            "name": "Mangakakalot",
+            "language": "en",
+            "homeUrl": "https://www.katamanga.com"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Manganato",
+        "packageName": "eu.kanade.tachiyomi.extension.en.manganelo",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-en.manganelo-v1.6.28.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.en.manganelo.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106028",
+        "versionName": "1.6.28",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "1024627298672457456",
+            "name": "Manganato",
+            "language": "en",
+            "homeUrl": "https://www.saiyanmanga.com"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Read Comics Online",
+        "packageName": "eu.kanade.tachiyomi.extension.en.readcomicsonline",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-en.readcomicsonline-v1.6.4.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.en.readcomicsonline.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106004",
+        "versionName": "1.6.4",
+        "contentWarning": "CONTENT_WARNING_SAFE",
+        "sources": [
+          {
+            "id": "7185601298150078890",
+            "name": "Read Comics Online",
+            "language": "en",
+            "homeUrl": "https://readcomicsonline.ru"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: AnimeSama",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.animesama",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.animesama-v1.6.3.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.animesama.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106003",
+        "versionName": "1.6.3",
+        "contentWarning": "CONTENT_WARNING_SAFE",
+        "sources": [
+          {
+            "id": "5104384223103778991",
+            "name": "AnimeSama",
+            "language": "fr",
+            "homeUrl": "https://anime-sama.to"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Aniverse",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.aniverse",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.aniverse-v1.6.4.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.aniverse.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106004",
+        "versionName": "1.6.4",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "4821794959228633650",
+            "name": "Aniverse",
+            "language": "fr",
+            "homeUrl": "https://aniverse.fr"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: AralosBD",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.aralosbd",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.aralosbd-v1.6.2.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.aralosbd.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106002",
+        "versionName": "1.6.2",
+        "contentWarning": "CONTENT_WARNING_SAFE",
+        "sources": [
+          {
+            "id": "7086384324753337104",
+            "name": "AralosBD",
+            "language": "fr",
+            "homeUrl": "https://aralosbd.fr"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Astral-Manga",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.astralmanga",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.astralmanga-v1.6.2.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.astralmanga.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106002",
+        "versionName": "1.6.2",
+        "contentWarning": "CONTENT_WARNING_SAFE",
+        "sources": [
+          {
+            "id": "8815089098147858609",
+            "name": "AstralManga",
+            "language": "fr",
+            "homeUrl": "https://astral-manga.fr"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: BDplus",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.bdplus",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.bdplus-v1.6.2.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.bdplus.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106002",
+        "versionName": "1.6.2",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "316968276877762203",
+            "name": "BDplus",
+            "language": "fr",
+            "homeUrl": "https://bdplus.cc"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: BigSolo",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.bigsolo",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.bigsolo-v1.6.7.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.bigsolo.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106007",
+        "versionName": "1.6.7",
+        "contentWarning": "CONTENT_WARNING_SAFE",
+        "sources": [
+          {
+            "id": "4410528266393104437",
+            "name": "BigSolo",
+            "language": "fr",
+            "homeUrl": "https://bigsolo.org"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Blue Solo",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.bluesolo",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.bluesolo-v1.6.6.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.bluesolo.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106006",
+        "versionName": "1.6.6",
+        "contentWarning": "CONTENT_WARNING_SAFE",
+        "sources": [
+          {
+            "id": "2095949455655924623",
+            "name": "Blue Solo",
+            "language": "fr",
+            "homeUrl": "https://bluesolo.org"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Comics Tracker",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.comicstracker",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.comicstracker-v1.6.1.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.comicstracker.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106001",
+        "versionName": "1.6.1",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "7468849851372889790",
+            "name": "Comics Tracker",
+            "language": "fr",
+            "homeUrl": "https://comics-tracker.net"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: CrunchyScan (unoriginal)",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.crunchyscan",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.crunchyscan-v1.6.3.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.crunchyscan.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106003",
+        "versionName": "1.6.3",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "5122789490740525400",
+            "name": "CrunchyScan (unoriginal)",
+            "language": "fr",
+            "homeUrl": "https://crunchyscan.st"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Epsilon Scan",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.epsilonscan",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.epsilonscan-v1.6.6.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.epsilonscan.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106006",
+        "versionName": "1.6.6",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "2577248042661857530",
+            "name": "Epsilon Scan",
+            "language": "fr",
+            "homeUrl": "https://epsilonscan.to"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: FMTEAM",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.fmteam",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.fmteam-v1.6.10.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.fmteam.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106010",
+        "versionName": "1.6.10",
+        "contentWarning": "CONTENT_WARNING_SAFE",
+        "sources": [
+          {
+            "id": "7699632518084274667",
+            "name": "FMTEAM",
+            "language": "fr",
+            "homeUrl": "https://fmteam.fr"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: FuryoSquad",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.furyosquad",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.furyosquad-v1.6.1.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.furyosquad.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106001",
+        "versionName": "1.6.1",
+        "contentWarning": "CONTENT_WARNING_SAFE",
+        "sources": [
+          {
+            "id": "267710359229814456",
+            "name": "FuryoSquad",
+            "language": "fr",
+            "homeUrl": "https://www.furyosociety.com"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Hentai Origines",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.hentaiorigines",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.hentaiorigines-v1.6.59.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.hentaiorigines.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106059",
+        "versionName": "1.6.59",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "3875672872924535086",
+            "name": "Hentai Origines",
+            "language": "fr",
+            "homeUrl": "https://hentai-origines.com"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Hentai Scan Reader",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.hentaiscanreader",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.hentaiscanreader-v1.6.4.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.hentaiscanreader.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106004",
+        "versionName": "1.6.4",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "8376548397716758785",
+            "name": "Hentai Scan Reader",
+            "language": "fr",
+            "homeUrl": "https://hentai.scanreader.net"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Hentai-Scantrad",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.hentaiscantrad",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.hentaiscantrad-v1.6.64.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.hentaiscantrad.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106064",
+        "versionName": "1.6.64",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "6747208512135394944",
+            "name": "Hentai-Scantrad",
+            "language": "fr",
+            "homeUrl": "https://hentai-scantrad.org"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: HentaiZone",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.hentaizone",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.hentaizone-v1.6.63.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.hentaizone.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106063",
+        "versionName": "1.6.63",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "4897336575284771091",
+            "name": "HentaiZone",
+            "language": "fr",
+            "homeUrl": "https://hentaizone.xyz"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: HentaiZone (Beta)",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.hentaizonebeta",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.hentaizonebeta-v1.6.2.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.hentaizonebeta.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106002",
+        "versionName": "1.6.2",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "7049266890592812453",
+            "name": "HentaiZone (Beta)",
+            "language": "fr",
+            "homeUrl": "https://beta.hentaizone.xyz"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Hot Manga",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.hotmanga",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.hotmanga-v1.6.1.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.hotmanga.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106001",
+        "versionName": "1.6.1",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "1831678223662271773",
+            "name": "Hot Manga",
+            "language": "fr",
+            "homeUrl": "https://www.hot-manga.fr"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Japscan",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.japscan",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.japscan-v1.6.78.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.japscan.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106078",
+        "versionName": "1.6.78",
+        "contentWarning": "CONTENT_WARNING_SAFE",
+        "sources": [
+          {
+            "id": "11",
+            "name": "Japscan",
+            "language": "fr",
+            "homeUrl": "https://www.japscan.foo"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Japscan Neo",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.japscanneo",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.japscanneo-v1.6.2.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.japscanneo.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106002",
+        "versionName": "1.6.2",
+        "contentWarning": "CONTENT_WARNING_SAFE",
+        "sources": [
+          {
+            "id": "2738158215673589531",
+            "name": "Japscan Neo",
+            "language": "fr",
+            "homeUrl": "http://localhost:8080"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Japscan (unoriginal)",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.japscanst",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.japscanst-v1.6.1.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.japscanst.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106001",
+        "versionName": "1.6.1",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "2127827634006152242",
+            "name": "Japscan (unoriginal)",
+            "language": "fr",
+            "homeUrl": "https://japscan.st"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Komiko",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.komiko",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.komiko-v1.6.1.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.komiko.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106001",
+        "versionName": "1.6.1",
+        "contentWarning": "CONTENT_WARNING_SAFE",
+        "sources": [
+          {
+            "id": "7861579738676845652",
+            "name": "Komiko",
+            "language": "fr",
+            "homeUrl": "https://www.komiko.io"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: LanorTrad",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.lanortrad",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.lanortrad-v1.6.2.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.lanortrad.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106002",
+        "versionName": "1.6.2",
+        "contentWarning": "CONTENT_WARNING_SAFE",
+        "sources": [
+          {
+            "id": "6624592926208705847",
+            "name": "LanorTrad",
+            "language": "fr",
+            "homeUrl": "https://lanortrad.com"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Lelmanga",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.lelmanga",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.lelmanga-v1.6.3.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.lelmanga.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106003",
+        "versionName": "1.6.3",
+        "contentWarning": "CONTENT_WARNING_SAFE",
+        "sources": [
+          {
+            "id": "8647761747185981431",
+            "name": "Lelmanga",
+            "language": "fr",
+            "homeUrl": "https://www.lelmanga.com"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Lelscan-VF",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.lelscanvf",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.lelscanvf-v1.6.1.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.lelscanvf.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106001",
+        "versionName": "1.6.1",
+        "contentWarning": "CONTENT_WARNING_SAFE",
+        "sources": [
+          {
+            "id": "4874205281198767614",
+            "name": "Lelscan-VF",
+            "language": "fr",
+            "homeUrl": "https://www.lelscanfr.com"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Les Poroiniens",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.lesporoiniens",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.lesporoiniens-v1.6.4.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.lesporoiniens.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106004",
+        "versionName": "1.6.4",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "7783284177278678538",
+            "name": "Les Poroiniens",
+            "language": "fr",
+            "homeUrl": "https://lesporoiniens.org"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Ma Brute",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.mabrute",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.mabrute-v1.6.62.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.mabrute.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106062",
+        "versionName": "1.6.62",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "597251646967446227",
+            "name": "Ma Brute",
+            "language": "fr",
+            "homeUrl": "https://mabrute.com"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Manga-Corporation",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.mangacorporation",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.mangacorporation-v1.6.7.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.mangacorporation.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106007",
+        "versionName": "1.6.7",
+        "contentWarning": "CONTENT_WARNING_SAFE",
+        "sources": [
+          {
+            "id": "1528177119657303302",
+            "name": "Manga-Corporation",
+            "language": "fr",
+            "homeUrl": "https://manga-corporation.com"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Mangadraft (unoriginal)",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.mangadraftst",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.mangadraftst-v1.6.1.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.mangadraftst.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106001",
+        "versionName": "1.6.1",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "9171393765283160203",
+            "name": "Mangadraft (unoriginal)",
+            "language": "fr",
+            "homeUrl": "https://mangadraft.st"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: MangaHub.fr",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.mangahubfr",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.mangahubfr-v1.6.65.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.mangahubfr.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106065",
+        "versionName": "1.6.65",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "3294884430139323314",
+            "name": "MangaHub.fr",
+            "language": "fr",
+            "homeUrl": "https://mangahub.fr"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Mangakawaii",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.mangakawaii",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.mangakawaii-v1.6.2.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.mangakawaii.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106002",
+        "versionName": "1.6.2",
+        "contentWarning": "CONTENT_WARNING_SAFE",
+        "sources": [
+          {
+            "id": "1384625280015637699",
+            "name": "Mangakawaii",
+            "language": "fr",
+            "homeUrl": "https://www.mangakawaii.fr"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: MangaMoins",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.mangamoins",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.mangamoins-v1.6.1.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.mangamoins.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106001",
+        "versionName": "1.6.1",
+        "contentWarning": "CONTENT_WARNING_SAFE",
+        "sources": [
+          {
+            "id": "6508647660473520087",
+            "name": "MangaMoins",
+            "language": "fr",
+            "homeUrl": "https://mangamoins.com"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: MangaNova",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.manganova",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.manganova-v1.6.3.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.manganova.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106003",
+        "versionName": "1.6.3",
+        "contentWarning": "CONTENT_WARNING_SAFE",
+        "sources": [
+          {
+            "id": "514127183927359583",
+            "name": "MangaNova",
+            "language": "fr",
+            "homeUrl": "https://www.manga-nova.com"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Mangaplexe",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.mangaplexe",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.mangaplexe-v1.6.1.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.mangaplexe.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106001",
+        "versionName": "1.6.1",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "1743749461698673410",
+            "name": "Mangaplexe",
+            "language": "fr",
+            "homeUrl": "https://www.mangaplexe.com"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Manga-Scantrad",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.mangascantrad",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.mangascantrad-v1.6.66.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.mangascantrad.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106066",
+        "versionName": "1.6.66",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "540252682818453285",
+            "name": "Manga-Scantrad",
+            "language": "fr",
+            "homeUrl": "https://manga-scantrad.io"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Mangas-Origines.fr",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.mangasoriginesfr",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.mangasoriginesfr-v1.6.62.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.mangasoriginesfr.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106062",
+        "versionName": "1.6.62",
+        "contentWarning": "CONTENT_WARNING_SAFE",
+        "sources": [
+          {
+            "id": "4803238581797687746",
+            "name": "Mangas-Origines.fr",
+            "language": "fr",
+            "homeUrl": "https://mangas-origines.fr"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Mangas Origines (unoriginal)",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.mangasoriginesst",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.mangasoriginesst-v1.6.1.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.mangasoriginesst.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106001",
+        "versionName": "1.6.1",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "5013781146332191867",
+            "name": "Mangas Origines (unoriginal)",
+            "language": "fr",
+            "homeUrl": "https://mangas-origines.st"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Ono",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.ono",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.ono-v1.6.2.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.ono.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106002",
+        "versionName": "1.6.2",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "4944745470170824284",
+            "name": "Ono",
+            "language": "fr",
+            "homeUrl": "https://www.ono.live"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Ortega Scans",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.ortegascans",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.ortegascans-v1.6.6.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.ortegascans.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106006",
+        "versionName": "1.6.6",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "8598370605081191622",
+            "name": "Ortega Scans",
+            "language": "fr",
+            "homeUrl": "https://ortegascans.fr"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Pantheon Scan",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.pantheonscan",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.pantheonscan-v1.6.63.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.pantheonscan.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106063",
+        "versionName": "1.6.63",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "1615599506055429686",
+            "name": "Pantheon Scan",
+            "language": "fr",
+            "homeUrl": "https://pantheon-scan.com"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: X-Manga",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.scanhentaimenu",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.scanhentaimenu-v1.6.61.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.scanhentaimenu.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106061",
+        "versionName": "1.6.61",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "8214773311087111646",
+            "name": "X-Manga",
+            "language": "fr",
+            "homeUrl": "https://x-manga.org"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Scan-Manga",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.scanmanga",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.scanmanga-v1.6.4.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.scanmanga.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106004",
+        "versionName": "1.6.4",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "2062108502806113139",
+            "name": "Scan-Manga",
+            "language": "fr",
+            "homeUrl": "https://m.scan-manga.com"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: ScanR",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.scanr",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.scanr-v1.6.3.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.scanr.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106003",
+        "versionName": "1.6.3",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "5710047468564158686",
+            "name": "ScanR",
+            "language": "fr",
+            "homeUrl": "https://teamscanr.fr"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Scan Reader",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.scanreader",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.scanreader-v1.6.4.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.scanreader.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106004",
+        "versionName": "1.6.4",
+        "contentWarning": "CONTENT_WARNING_SAFE",
+        "sources": [
+          {
+            "id": "6450715347254021327",
+            "name": "Scan Reader",
+            "language": "fr",
+            "homeUrl": "https://scanreader.net"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Scantrad Union",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.scantradunion",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.scantradunion-v1.6.1.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.scantradunion.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106001",
+        "versionName": "1.6.1",
+        "contentWarning": "CONTENT_WARNING_SAFE",
+        "sources": [
+          {
+            "id": "155525085323453412",
+            "name": "Scantrad Union",
+            "language": "fr",
+            "homeUrl": "https://scantrad-union.com"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Scan VF",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.scanvf",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.scanvf-v1.6.2.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.scanvf.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106002",
+        "versionName": "1.6.2",
+        "contentWarning": "CONTENT_WARNING_SAFE",
+        "sources": [
+          {
+            "id": "2455131357585282669",
+            "name": "Scan VF",
+            "language": "fr",
+            "homeUrl": "https://www.scan-vf.net"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Soft Epsilon Scan",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.softepsilonscan",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.softepsilonscan-v1.6.6.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.softepsilonscan.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106006",
+        "versionName": "1.6.6",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "4969929389259348100",
+            "name": "Soft Epsilon Scan",
+            "language": "fr",
+            "homeUrl": "https://epsilonsoft.to"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Solaris Scans",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.solarisscans",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.solarisscans-v1.6.3.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.solarisscans.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106003",
+        "versionName": "1.6.3",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "1172624746268381921",
+            "name": "Solaris Scans",
+            "language": "fr",
+            "homeUrl": "https://solaris-scans.fr"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Sushi-Scan",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.sushiscan",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.sushiscan-v1.6.21.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.sushiscan.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106021",
+        "versionName": "1.6.21",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "6516188872647980679",
+            "name": "Sushi-Scan",
+            "language": "fr",
+            "homeUrl": "https://sushiscan.net"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Sushiscan (unoriginal)",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.sushiscanst",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.sushiscanst-v1.6.1.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.sushiscanst.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106001",
+        "versionName": "1.6.1",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "3785501499483736350",
+            "name": "Sushiscan (unoriginal)",
+            "language": "fr",
+            "homeUrl": "https://sushiscan.st"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Toon FR",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.toonfr",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.toonfr-v1.6.63.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.toonfr.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106063",
+        "versionName": "1.6.63",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "3235818654344600611",
+            "name": "Toon FR",
+            "language": "fr",
+            "homeUrl": "https://toonfr.com"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Univers Otaku (unoriginal)",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.universotakust",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.universotakust-v1.6.1.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.universotakust.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106001",
+        "versionName": "1.6.1",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "1356033538440383951",
+            "name": "Univers Otaku (unoriginal)",
+            "language": "fr",
+            "homeUrl": "https://univers-otaku.st"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Yurei Scan",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.yureiscan",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.yureiscan-v1.6.1.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.yureiscan.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106001",
+        "versionName": "1.6.1",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "2709762600252838524",
+            "name": "Yurei Scan",
+            "language": "fr",
+            "homeUrl": "https://yurei-scan.fr"
+          }
+        ]
+      }
+    ]
+  }
+}
