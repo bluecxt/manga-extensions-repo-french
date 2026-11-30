@@ -40,6 +40,7 @@ import org.jsoup.nodes.Element
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -779,8 +780,14 @@ abstract class Japscan :
         /** Maximum number of chapters kept in the page list cache. */
         private const val PAGE_LIST_CACHE_SIZE = 30
 
-        /** The time a person needs to read four strips before answering, which the site expects. */
-        private val CAPTCHA_READ_DELAY = 2.seconds
+        /**
+         * The pause between seeing the strips and answering them.
+         *
+         * The site refuses an answer that comes too soon after the page — the source used to answer
+         * in under a hundred milliseconds and was refused every time. Three hundred is enough for the
+         * site and short enough that a chapter is not held up by it.
+         */
+        private val CAPTCHA_READ_DELAY = 300.milliseconds
 
         /** Candidate orders submitted for one captcha, best first. */
         private const val CAPTCHA_ATTEMPTS = 3
