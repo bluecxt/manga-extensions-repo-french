@@ -519,54 +519,65 @@ abstract class Japscan :
             )
             return HttpCapture.CaptchaOutcome.RateLimited
         }
-        // The scoring is a heuristic, and the site takes one answer per token: the best candidate is
-        // submitted, and a refusal means the token is spent — another candidate would be answered
-        // `expired`, which is what kept this failing. What the refusal was decides the next move.
-        // The scoring is a heuristic, and a refused answer kills its token: each round submits a
-        // different order on a fresh one, so three rounds try three orders instead of the same one.
-        val answer = answers[attempt % answers.size]
-        Log.d("JapscanReader", "captcha: ordered $answer")
-        // The site answers `too_fast` when the order arrives sooner than a person could have read the
-        // strips, so the wait is taken between seeing them and answering, not only after a refusal:
-        // an answer sent a second after the page is refused whatever its order is.
-        delay(CAPTCHA_READ_DELAY)
-        val outcome = runCatching {
-            val multipartBody = MultipartBody.Builder()
-                .setType(MultipartBody.FORM)
-                .addFormDataPart("token", token)
-                .addFormDataPart("answer", answer.toJsonString())
-                .build()
-
-            val captchaRequest = Request.Builder()
-                .url("$baseUrl/validate-captcha/")
-                .header("Referer", chapterUrl)
-                .post(multipartBody)
-                .build()
-
-            client.newCall(captchaRequest).execute().use { resp ->
-                val body = resp.body.string()
-                Log.d("JapscanReader", "captcha: answer said ${body.take(160)}")
-                when {
-                    CAPTCHA_SUCCESS_REGEX.containsMatchIn(body) -> HttpCapture.CaptchaOutcome.Accepted
-                    CAPTCHA_TOO_FAST_REGEX.containsMatchIn(body) -> HttpCapture.CaptchaOutcome.TooFast
-                    CAPTCHA_EXPIRED_REGEX.containsMatchIn(body) -> HttpCapture.CaptchaOutcome.Expired
-                    CAPTCHA_RATE_LIMIT_REGEX.containsMatchIn(body) -> {
-                        captchaBlockedUntil = System.currentTimeMillis() + CAPTCHA_COOLDOWN.inWholeMilliseconds
-                        Log.w(
-                            "JapscanReader",
-                            "captcha: rate-limited, pausing ${CAPTCHA_COOLDOWN.inWholeSeconds}s",
-                        )
-                        HttpCapture.CaptchaOutcome.RateLimited
-                    }
-                    else -> HttpCapture.CaptchaOutcome.Wrong
-                }
-            }
-        }.getOrElse {
-            Log.w("JapscanReader", "captcha: validation failed: ${it.message}")
-            HttpCapture.CaptchaOutcome.Unavailable
+        // The site takes three answers per token and says how many are left — `Ordre incorrect. (2
+        // essai(s) restant(s))` — so a wrong order is not the end of the puzzle: the next candidate
+        // goes on the same token. Only an expired token needs another page.
+        for (candidate in answers.indices) {
+            val answer = answers[(attempt + candidate) % answers.size]
+            Log.d("JapscanReader", "captcha: ordered $answer (try ${candidate + 1}/${answers.size})")
+            // The site calls an answer too fast when it arrives sooner than a person could have read
+            // the strips, so the wait sits between seeing them and answering.
+            delay(CAPTCHA_READ_DELAY)
+            val outcome = submit(token, answer, chapterUrl)
+            if (outcome != HttpCapture.CaptchaOutcome.Wrong) return outcome
         }
+        return HttpCapture.CaptchaOutcome.Wrong
+    }
 
-        return outcome
+    /**
+     * Sends one order for one token, and reports what the site said about it.
+     *
+     * Everything the site knows is in its answer: `success`, `wrong` with the attempts left,
+     * `too_fast`, `expired`, or too many requests. Those are the five outcomes the caller acts on.
+     */
+    private fun submit(
+        token: String,
+        answer: List<String>,
+        chapterUrl: String,
+    ): HttpCapture.CaptchaOutcome = runCatching {
+        val multipartBody = MultipartBody.Builder()
+            .setType(MultipartBody.FORM)
+            .addFormDataPart("token", token)
+            .addFormDataPart("answer", answer.toJsonString())
+            .build()
+
+        val captchaRequest = Request.Builder()
+            .url("$baseUrl/validate-captcha/")
+            .header("Referer", chapterUrl)
+            .post(multipartBody)
+            .build()
+
+        client.newCall(captchaRequest).execute().use { response ->
+            val body = response.body.string()
+            Log.d("JapscanReader", "captcha: answer said ${body.take(160)}")
+            when {
+                CAPTCHA_SUCCESS_REGEX.containsMatchIn(body) -> HttpCapture.CaptchaOutcome.Accepted
+                CAPTCHA_TOO_FAST_REGEX.containsMatchIn(body) -> HttpCapture.CaptchaOutcome.TooFast
+                CAPTCHA_EXPIRED_REGEX.containsMatchIn(body) -> HttpCapture.CaptchaOutcome.Expired
+                CAPTCHA_RATE_LIMIT_REGEX.containsMatchIn(body) -> {
+                    captchaBlockedUntil = System.currentTimeMillis() + CAPTCHA_COOLDOWN.inWholeMilliseconds
+                    Log.w(
+                        "JapscanReader",
+                        "captcha: rate-limited, pausing ${CAPTCHA_COOLDOWN.inWholeSeconds}s",
+                    )
+                    HttpCapture.CaptchaOutcome.RateLimited
+                }
+                else -> HttpCapture.CaptchaOutcome.Wrong
+            }
+        }
+    }.getOrElse {
+        Log.w("JapscanReader", "captcha: validation failed: ${it.message}")
+        HttpCapture.CaptchaOutcome.Unavailable
     }
 
     /**
@@ -739,7 +750,7 @@ abstract class Japscan :
          * in under a hundred milliseconds and was refused every time. Three hundred is enough for the
          * site and short enough that a chapter is not held up by it.
          */
-        private val CAPTCHA_READ_DELAY = 300.milliseconds
+        private val CAPTCHA_READ_DELAY = 700.milliseconds
 
         /** Candidate orders submitted for one captcha, best first. */
         private const val CAPTCHA_ATTEMPTS = 3
