@@ -119,7 +119,9 @@ internal class HttpCapture(
      * the ten seconds this source allows can run out while that retry loop is still going. Both look
      * exactly like "no markup", which is why the failure itself is read here — its name or message
      * says Cloudflare — and why it is logged, so a gate that arrives some other way is recognised
-     * next time instead of being reported as an unreadable chapter.
+     * next time instead of being reported as an unreadable chapter. The failure reaches this
+     * function because [text] rethrows it rather than answering `null`: swallowing it here is what
+     * once turned every Cloudflare refusal into "this chapter cannot be read", hints and all.
      */
     private fun failed(cause: Throwable?): Markup {
         if (cause != null) {
@@ -131,6 +133,7 @@ internal class HttpCapture(
         val name = cause?.let { it::class.java.name } ?: ""
         val message = cause?.message ?: ""
         val challenge = name.contains("cloudflare", ignoreCase = true) ||
+            message.contains("cloudflare", ignoreCase = true) ||
             message.contains("challenge", ignoreCase = true)
         return if (challenge) Markup.Gate else Markup.Failed
     }
@@ -145,6 +148,10 @@ internal class HttpCapture(
      * the budget runs out, which is a quarter of a minute spent to say "blocked". The page it serves
      * while it guards a site says so in its first bytes — its title — so the read stops the moment
      * that title is in hand. A page of the site is recognised the same way, by the closing tag.
+     *
+     * A failure is rethrown rather than answered with `null`, because the caller is the one that can
+     * tell a challenge from a page it cannot read: a challenge ends in the one instruction that
+     * passes it, anything else in a chapter that cannot be read.
      */
     private suspend fun text(url: String): String? = runCatchingCancellable {
         val request = Request.Builder().url(url).headers(headers).build()
@@ -179,7 +186,7 @@ internal class HttpCapture(
             }
             text.toString().takeIf { it.isNotEmpty() }
         }
-    }.onFailure { Log.w("JapscanReader", "http: GET $url failed: ${it.message}") }.getOrNull()
+    }.onFailure { Log.w("JapscanReader", "http: GET $url failed: ${it.message}") }.getOrThrow()
 
     /**
      * Whether the CDN has the file at [path], or `null` when it would not say.
