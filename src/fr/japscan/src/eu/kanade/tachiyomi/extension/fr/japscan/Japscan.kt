@@ -1044,7 +1044,7 @@ abstract class Japscan :
         private const val HONEYPOT_INDEX = "p461"
 
         /** Token the site's reader sends with each image; it lives in the build, not in the page. */
-        private const val WORKER_TOKEN = "a8f3d2e1b9c4f7a2"
+        private const val WORKER_TOKEN = "odmZmta5r2P2Exz3"
 
         /** Characters of the key that names the entry to drop, in every build seen. */
         private const val FOUR_CHAR = 4
