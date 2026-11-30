@@ -444,8 +444,11 @@ abstract class Japscan :
         // site refuses — a refusal that arrives as a 403 and, read as an absence, once emptied a
         // whole chapter. The entry that is not a page is met when the reader asks for it, answered
         // with a blank there, and recorded; nothing is spent finding it in advance.
-        if (stated != null && stated != paths.size) {
-            Log.d("JapscanReader", "http: the site states $stated pages, the list holds ${paths.size}")
+        // The length the site itself states for this chapter, next to what the payload holds: the
+        // difference is the number of entries that are not pages.
+        if (stated != null) {
+            val level = if (stated == paths.size) "http: pages match" else "http: pages differ"
+            Log.d("JapscanReader", "$level: the site states $stated, the list holds ${paths.size}")
         }
         val pages = paths
 
