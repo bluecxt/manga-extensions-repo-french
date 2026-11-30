@@ -41,7 +41,18 @@ Les dépôts parents configurés :
 - **cursed** : `https://github.com/yuzono/cursed-manga-extensions.git` (Branche : `main` — l'ancienne branche `master` a été supprimée upstream et fusionnée dans `main`)
 
 #### Dernière Maintenance
-- **Date :** 28 Novembre 2026
+- **Date :** 30 Novembre 2026
+- **État :**
+  - Remotes : `yuzono/main` = `3e3ddba87b` (**66 commits** depuis le 28/11), `cursed/main` = `728635a04a` (inchangé).
+  - **`core`** : `WebView.kt` (+26/−4) — `mixedContentMode` exposé et forcé à `MIXED_CONTENT_ALWAYS_ALLOW`, et `setUpMeasuring()` qui mesure la zone de `showToUser` dans un JS world dédié (Chromium 146+, `JS_INJECTION_IN_FRAME_AND_WORLD`) pour que les scripts de la page ne voient pas l'overlay (#21540, #21593).
+  - **`lib-multisrc`** (4 thèmes possédés par le fork) : `madara` (chapitres verrouillés sautés, `WebShieldInterceptor`, liens `#`, i18n ar/tr, #21527/#21581), `hiper` (genres depuis le site, tRPC allégé, #21516), `kemono` (`KemonoDto.kt` → `Dto.kt`, favoris + pages zip, #21454), `loneseal` (API DreamTeams, `UnscrambleInterceptor`, #21460/#21595). Les thèmes `komikindo`, `rawspa`, `zing`, `zinmangaart` n'existent pas ici : inutiles.
+  - **Toolchain** : Gradle `9.8.2 → 9.9.3`, AGP `9.5.0 → 9.5.3`.
+  - **CI** : `CI_MAX_CHUNKS: 19` (élargit la taille de chunk au-delà de `CI_CHUNK_SIZE` si le nombre de chunks dépasserait la limite de runners) ; `zizmor-action` `0.8.1 → 0.9.2`.
+  - **Index protobuf (nouveau format upstream)** : `index.proto` / `index_pb2.py` / `index_pb2.pyi` restaurés depuis l'upstream (champ `Index.iconUrl`, proto #5). `create-repo.py` publie désormais **`repo/index.json`** au format protobuf (`name`, `badgeLabel`, `signingKey`, `contact`, `iconUrl`, `extensionList`) en plus de l'`index.min.json` legacy, avec `apkUrl`/`iconUrl` en URL absolues. `repo.json` est généré **avant** `create-repo.py` (l'en-tête de l'index est lu dedans) et `protobuf` est installé via pip dans l'étape `Create indexes`.
+  - **Sources non importées (choix du fork)** : les 11 ajouts upstream de notre périmètre (`all/gaoqingpao`, `all/lezhin`, `all/toonsutra`, `all/hotcomics`, `en/clanmanhwa`, `en/harimangacouk`, `en/harimangauscom`, `en/kunmangacouk`, `en/manhwafan`, `en/toptoon`, `en/zinmangaart`) — le fork est FR-first et n'a que 4 modules `en` ; `en/zinmangaart` exigerait en plus un thème absent. **Aucune extension FR modifiée upstream** cette fois.
+  - Validation : `./gradlew compileDebugKotlin` **BUILD SUCCESSFUL** (Gradle 9.9.3 + AGP 9.5.3).
+
+#### Maintenance Précédente (28 Novembre 2026)
 - **État :**
   - Remotes : `yuzono/main` = `54556b1406` (**48 commits** depuis le 24/11), `cursed/main` = `728635a04a` (inchangé).
   - **Périmètre réel du fork :** `src/` ne contient que `fr` (40), `all` (23) et `en` (4) — les 45 modules touchés upstream comprennent donc beaucoup de sources absentes ici (`ar`, `es`, `id`, `ja`, `ko`, `pt`, `tr`, `vi`, `zh`). **Ne restaurer que les modules déjà suivis** : un `git restore` sur un chemin absent ressuscite une extension partielle (dossier sans `build.gradle.kts`) et casse `loadAllIndividualExtensions()`.
