@@ -3,11 +3,9 @@ package eu.kanade.tachiyomi.extension.fr.japscan
 import android.util.Log
 import keiyoushi.network.Fetch
 import keiyoushi.network.get
-import kotlinx.coroutines.delay
 import okhttp3.Headers
 import okhttp3.OkHttpClient
 import java.io.File
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * Reads a chapter over HTTP instead of driving the site's reader in a WebView.
@@ -88,19 +86,16 @@ internal class HttpCapture(
             val outcome = solveCaptcha(html, rounds - 1)
             Log.d("JapscanReader", "http: captcha round $rounds: $outcome")
             when (outcome) {
-                // The site answered a puzzle it had just served: it wants a slower reader, and the
-                // token is still good, so the wait happens here and the answer is sent again.
-                CaptchaOutcome.TooFast -> {
-                    delay(TOO_FAST_PAUSE)
-                    continue
-                }
+                // Every refusal kills the token, \`too_fast\` included: answering the same one again
+                // is what made a chapter fail on \`expired\` right after a \`too_fast\`, on a page that
+                // had not even changed. A refusal of any kind means a fresh page and a fresh puzzle.
                 CaptchaOutcome.RateLimited, CaptchaOutcome.Unavailable -> {
                     // Every answer counts against a budget the site enforces, and a puzzle that
                     // could not even be read will not read better on the same page. Cloudflare is
                     // told apart from both: it is the one wall a browser can pass.
                     return if (JapscanCrypto.isGate(html)) Markup.Gate else Markup.Failed
                 }
-                CaptchaOutcome.Accepted, CaptchaOutcome.Expired, CaptchaOutcome.Wrong -> Unit
+                CaptchaOutcome.Accepted, CaptchaOutcome.TooFast, CaptchaOutcome.Expired, CaptchaOutcome.Wrong -> Unit
             }
             // A refused token is dead — the site says so itself — so the only way forward is a fresh
             // page, and with it a fresh puzzle.
@@ -174,14 +169,6 @@ internal class HttpCapture(
     private companion object {
         /** How many fresh puzzles one chapter is worth: each one costs a request and a validation. */
         const val CAPTCHA_ROUNDS = 3
-
-        /**
-         * The wait the site wants between serving the strips and being answered.
-         *
-         * Every validation counts against a minute-long budget, so waiting longer than the strict
-         * minimum is what keeps a chapter to one attempt instead of three.
-         */
-        val TOO_FAST_PAUSE = 3.seconds
 
         const val SPOOL_BUFFER = 64 * 1024
         val CACHE_BUSTER = java.util.Random()
