@@ -455,7 +455,7 @@ abstract class Japscan :
         // The list as served, kept whole: it is not the same from one load to the next, and two
         // loads of one chapter compared are what name the entry that is not a page.
         PageLog.chapter(applicationContext, chapterUrl, stated, paths)
-        val pages = paths
+        val pages = withoutOddSuffix(paths)
 
         // Nothing is downloaded here. The pages are ordinary files on the CDN and the reader fetches
         // the one it displays, so the list is the whole cost of opening a chapter — the images are
@@ -589,6 +589,29 @@ abstract class Japscan :
     }.getOrElse {
         Log.w("JapscanReader", "captcha: validation failed: ${it.message}")
         HttpCapture.CaptchaOutcome.Unavailable
+    }
+
+    /**
+     * Drops the one entry whose suffix no other entry of the chapter has.
+     *
+     * A chapter's pages are all the same file type — six loads of one chapter, thirty-three pages
+     * each, were `.jpg` every time. The entry that is not a page is written with a suffix drawn at
+     * random, so when it lands on a different one it is the only entry of its kind, and it is the
+     * only entry that ever is. That case is settled here, before anything is downloaded; the case
+     * where it lands on the same suffix is untouched, because nothing there tells them apart.
+     */
+    private fun withoutOddSuffix(paths: List<String>): List<String> {
+        if (paths.size < 3) return paths
+        val bySuffix = paths.groupBy { it.substringAfterLast('/').substringAfterLast('.', "") }
+        if (bySuffix.size != 2) return paths
+        val odd = bySuffix.entries.firstOrNull { it.value.size == 1 } ?: return paths
+        val kept = paths.filterNot { it in odd.value }
+        Log.d(
+            "JapscanReader",
+            "http: dropped the only .${odd.key} among .${bySuffix.keys.first { it != odd.key }} " +
+                "(${odd.value.single().substringAfterLast('/')}, ${kept.size} pages kept)",
+        )
+        return kept
     }
 
     /**
