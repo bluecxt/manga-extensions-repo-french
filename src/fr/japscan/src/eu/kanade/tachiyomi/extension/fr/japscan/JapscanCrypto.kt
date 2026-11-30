@@ -37,26 +37,6 @@ internal data class ReaderPage(
  */
 internal object JapscanCrypto {
     /**
-     * The number of pages the chapter page says it has, or `null` when it says nothing.
-     *
-     * The page states it in plain markup — `Nombre De Pages: 33` — so it is the one count that is
-     * known without running anything, and the only thing that can tell an entry of the list that is
-     * not a page from a page the list is missing.
-     */
-    fun pageCount(html: String): Int? = PAGE_COUNT.find(html)?.groupValues?.get(1)?.toIntOrNull()
-
-    /**
-     * `Nombre De Pages</span>: 33`, as the chapter page writes it.
-     *
-     * The label is matched loosely on purpose: it sits in a span that the markup may or may not
-     * close the same way, and only the number after it matters.
-     */
-    private val PAGE_COUNT = Regex(
-        """Nombre\s+De\s+Pages\b[^0-9]{0,40}(\d+)""",
-        RegexOption.IGNORE_CASE,
-    )
-
-    /**
      * Whether [html] is Cloudflare's gate rather than the site's page.
      *
      * The gate is recognised by its title, which is what the browser shows and what the site's own

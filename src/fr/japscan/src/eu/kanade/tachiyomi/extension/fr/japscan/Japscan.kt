@@ -429,21 +429,6 @@ abstract class Japscan :
             .joinToString(" ") { "${it.key}×${it.value}" }
         Log.d("JapscanReader", "http: page addresses: $bySuffix")
 
-        val announced = JapscanCrypto.pageCount(html)
-        if (announced != null && announced != paths.size) {
-            // One entry of the list is not a page, and nothing in its address says which: the entry
-            // that is extra sits wherever it was inserted. The list is written out so the addresses
-            // can be compared with the ones the site itself asks for.
-            Log.w(
-                "JapscanReader",
-                "http: the page announces $announced pages, the list holds ${paths.size}: " +
-                    paths.mapIndexed { index, path -> "${index + 1}=${path.substringAfterLast('/')}" }
-                        .joinToString(" "),
-            )
-        } else if (announced != null) {
-            Log.d("JapscanReader", "http: the page announces $announced pages, the list holds ${paths.size}")
-        }
-
         val served = servedOnly(paths)
         val pages = served
 
