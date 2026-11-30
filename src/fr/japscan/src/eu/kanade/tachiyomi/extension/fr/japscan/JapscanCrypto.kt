@@ -1,7 +1,6 @@
 package eu.kanade.tachiyomi.extension.fr.japscan
 
 import android.util.Base64
-import org.json.JSONArray
 import org.json.JSONObject
 
 /**
@@ -15,9 +14,6 @@ import org.json.JSONObject
  * @property offset Characters to drop from the front of the ciphertext before decoding.
  * @property payload The ciphertext itself.
  * @property indicator The base64 JSON key the page list is stored under.
- * @property serial A number the page carries next to the list, `sn`.
- * @property checksum A second number, `sc`. Both are only read to be logged: the site's own reader
- * is the only thing that knows what they mean, and the list they sit beside is one entry too long.
  */
 internal data class ReaderPage(
     val tagName: String,
@@ -26,8 +22,6 @@ internal data class ReaderPage(
     val offset: Int,
     val payload: String,
     val indicator: String,
-    val serial: Int? = null,
-    val checksum: Long? = null,
 )
 
 /**
@@ -117,8 +111,6 @@ internal object JapscanCrypto {
             offset = config.optInt("s", 0).coerceAtLeast(0),
             payload = attribute(markup, "data-$payloadAttribute"),
             indicator = attribute(markup, "data-$indicatorAttribute"),
-            serial = config.optString("sn").toIntOrNull(),
-            checksum = config.optString("sc").toLongOrNull(),
         )
     }
 
@@ -144,28 +136,6 @@ internal object JapscanCrypto {
             String(Base64.decode(page.indicator, Base64.DEFAULT), Charsets.UTF_8)
         }.getOrNull()?.takeIf { it.isNotEmpty() } ?: return null
         val array = body.optJSONArray(key) ?: return null
-        // What else the payload carries is written down once: the list is one entry longer than the
-        // chapter, and if anything in the payload knows the real length or the entry that is not a
-        // page, it can only be a key sitting next to the array.
-        runCatching {
-            val others = body.keys().asSequence().filter { it != key }.toList()
-            if (others.isNotEmpty()) {
-                // The shape of each value, not its content: a number is shown, an array by its
-                // size, a string by its length. That is what tells the fields apart at a glance.
-                val shown = others.joinToString(" ") { name ->
-                    when (val value = body.opt(name)) {
-                        is Number -> "$name=$value"
-                        is JSONArray -> "$name=[${value.length()}]"
-                        is Boolean -> "$name=$value"
-                        else -> "$name=\"${value.toString().length}\""
-                    }
-                }
-                android.util.Log.d("JapscanReader", "crypto: payload also carries $shown (array=$key)")
-            }
-        }
-        AD_INDEX.find(json)?.let {
-            android.util.Log.d("JapscanReader", "crypto: payload names an entry to skip: ${it.value}")
-        }
 
         val adIndex = AD_INDEX.find(json)?.groupValues?.get(1)?.toIntOrNull() ?: -1
         val paths = ArrayList<String>(array.length())

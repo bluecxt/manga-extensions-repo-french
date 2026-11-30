@@ -442,16 +442,6 @@ abstract class Japscan :
             .sortedByDescending { it.value }
             .joinToString(" ") { "${it.key}×${it.value}" }
         Log.d("JapscanReader", "http: page addresses: $bySuffix")
-        // `sn` and `sc` sit beside the list and are never used by this source, because what they
-        // mean is not written anywhere. They are logged with the length they accompany: if `sn`
-        // follows the chapter's length, or marks the entry that is not a page, the log says which.
-        page?.let {
-            Log.d(
-                "JapscanReader",
-                "http: config s=${it.offset} sn=${it.serial ?: "-"} sc=${it.checksum ?: "-"}, " +
-                    "${paths.size} entries",
-            )
-        }
 
         // The list is served as it was decrypted. Asking the CDN about every page first is what the
         // site refuses — a refusal that arrives as a 403 and, read as an absence, once emptied a
@@ -463,9 +453,6 @@ abstract class Japscan :
             val level = if (stated == paths.size) "http: pages match" else "http: pages differ"
             Log.d("JapscanReader", "$level: the site states $stated, the list holds ${paths.size}")
         }
-        // The list as served, kept whole: it is not the same from one load to the next, and two
-        // loads of one chapter compared are what name the entry that is not a page.
-        PageLog.chapter(applicationContext, chapterUrl, stated, paths)
         // The payload names the entry that is not a page, counted from zero. That name belongs to
         // the build — `p461` today, `p4c8` for the advertisement slot before it — so a name that no
         // longer matches costs the rule, not the chapter: the suffix is then the only hint left.
@@ -869,7 +856,6 @@ abstract class Japscan :
         // is the only reason the recording exists.
         if (response.code == 404) {
             Log.w("JapscanReader", "http: page $number/$total does not exist, blank instead")
-            PageLog.honeypot(applicationContext, currentChapter, number, total, path)
         } else {
             Log.w(
                 "JapscanReader",
