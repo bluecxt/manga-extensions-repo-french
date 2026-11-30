@@ -137,6 +137,22 @@ internal object JapscanCrypto {
             String(Base64.decode(page.indicator, Base64.DEFAULT), Charsets.UTF_8)
         }.getOrNull()?.takeIf { it.isNotEmpty() } ?: return null
         val array = body.optJSONArray(key) ?: return null
+        // What else the payload carries is written down once: the list is one entry longer than the
+        // chapter, and if anything in the payload knows the real length or the entry that is not a
+        // page, it can only be a key sitting next to the array.
+        runCatching {
+            val others = body.keys().asSequence().filter { it != key }.toList()
+            if (others.isNotEmpty()) {
+                val shown = others.joinToString(" ") { name ->
+                    val value = body.opt(name)
+                    "$name=${(value as? Number) ?: (value.toString().take(24))}"
+                }
+                android.util.Log.d("JapscanReader", "crypto: payload also carries $shown (array=$key)")
+            }
+        }
+        AD_INDEX.find(json)?.let {
+            android.util.Log.d("JapscanReader", "crypto: payload names an entry to skip: ${it.value}")
+        }
 
         val adIndex = AD_INDEX.find(json)?.groupValues?.get(1)?.toIntOrNull() ?: -1
         val paths = ArrayList<String>(array.length())
