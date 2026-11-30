@@ -506,8 +506,6 @@ internal fun paginatedDriver(interfaceName: String, uploadUrl: String) = $$"""
                                     // The reader creates the blob of a page twice on some renders
                                     // (the same bytes, a few ms apart). Keeping both shifts every
                                     // following page by one, so an exact repeat is dropped.
-                                    var lastSize = -1;
-                                    var lastData = null;
 
                                     function encode(blob){
                                         return new Promise(function(res, rej){
@@ -557,12 +555,6 @@ internal fun paginatedDriver(interfaceName: String, uploadUrl: String) = $$"""
                                                 var d = await encode(blob);
                                                 var t1 = Date.now();
                                                 if (typeof d !== 'string' || d.indexOf('data:image/') !== 0) return;
-                                                if (blob.size === lastSize && d === lastData) {
-                                                    window.__jlog('[japscan] duplicate page skipped (size=' + blob.size + ')');
-                                                    return;
-                                                }
-                                                lastSize = blob.size;
-                                                lastData = d;
                                                 window.$$interfaceName.savePage(d.substring(d.indexOf(',') + 1));
                                                 var t2 = Date.now();
                                                 pumped++;

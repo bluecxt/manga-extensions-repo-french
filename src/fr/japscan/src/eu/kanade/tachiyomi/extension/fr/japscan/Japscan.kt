@@ -1143,6 +1143,13 @@ abstract class Japscan :
             }
         }
 
+        /** Received files in page order. */
+        fun snapshot(): List<String> = synchronized(received) {
+            received
+                .sortedBy { it.name.substringAfterLast('-').substringBefore('.').toIntOrNull() ?: 0 }
+                .map { it.absolutePath }
+        }
+
         /** Drops every page received so far, so a retry starts from a clean slate. */
         fun clear() {
             synchronized(received) {
@@ -1150,55 +1157,6 @@ abstract class Japscan :
                 received.clear()
             }
         }
-
-        /**
-         * Received files in page order, with an exact repeat of the previous page dropped.
-         *
-         * Only the page just before is compared: the reader is polled, so the same page is handed
-         * over twice when it has not advanced yet, and that is what this removes. Two pages of one
-         * chapter that happen to look alike are two pages — a chapter of repeated panels lost half
-         * its pages to a comparison against everything received so far.
-         */
-        fun snapshot(): List<String> {
-            val ordered = synchronized(received) {
-                received.sortedBy { it.name.substringAfterLast('-').substringBefore('.').toIntOrNull() ?: 0 }
-            }
-            val paths = ArrayList<String>(ordered.size)
-            var previous: String? = null
-            for (file in ordered) {
-                val key = fingerprint(file)
-                if (key != null && key == previous) {
-                    Log.d("JapscanReader", "receiver: dropped ${file.name}, repeat of the previous page")
-                    file.delete()
-                    continue
-                }
-                previous = key
-                paths.add(file.absolutePath)
-            }
-            return paths
-        }
-
-        // Size plus the first and last 64 KiB: a byte-identical page matches on all three, while
-        // two real pages of a chapter differ in at least one of them. Reading whole files would
-        // cost 250 MB on a 165-page chapter.
-        private fun fingerprint(file: File): String? = runCatching {
-            val length = file.length()
-            if (length <= 0L) return@runCatching null
-            val digest = java.security.MessageDigest.getInstance("SHA-256")
-            val buffer = ByteArray(DUPLICATE_SAMPLE)
-            file.inputStream().use { input ->
-                val read = input.read(buffer)
-                if (read > 0) digest.update(buffer, 0, read)
-            }
-            if (length > 2L * DUPLICATE_SAMPLE) {
-                java.io.RandomAccessFile(file, "r").use { random ->
-                    random.seek(length - DUPLICATE_SAMPLE)
-                    val read = random.read(buffer)
-                    if (read > 0) digest.update(buffer, 0, read)
-                }
-            }
-            length.toString() + ":" + digest.digest().joinToString("") { "%02x".format(it) }
-        }.getOrNull()
 
         override fun close() {
             running = false
@@ -1209,7 +1167,6 @@ abstract class Japscan :
         private companion object {
             private const val SOCKET_TIMEOUT_MS = 10_000
             private const val MAX_HEADER_LINE = 8 * 1024
-            private const val DUPLICATE_SAMPLE = 64 * 1024
         }
     }
 
