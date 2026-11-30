@@ -42,9 +42,10 @@ jobs:
       - name: Set env
         id: set-env
         run: |
-          echo "LATEST_COMMIT_MESSAGE<<{delimiter}
-          $(git log -1 --pretty=%B)
-          {delimiter}" >> $GITHUB_OUTPUT
+          # Single line and no backtick/quote/dollar: the value becomes the deploy action's
+          # commit message, and a multi-line body breaks the git command it builds.
+          MESSAGE=$(git log -1 --pretty=%s | sed 's/[`"$\\]//g' | cut -c1-120)
+          echo "LATEST_COMMIT_MESSAGE=$MESSAGE" >> "$GITHUB_OUTPUT"
 
       - name: Get last successful CI commit
         if: github.event_name != 'workflow_dispatch'
