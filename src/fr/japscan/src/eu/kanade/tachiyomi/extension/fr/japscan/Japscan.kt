@@ -1120,15 +1120,15 @@ abstract class Japscan :
         private val CAPTCHA_RATE_LIMIT_REGEX = Regex("""too_many_requests|Trop de tentatives""")
 
         /**
-         * Where the learned window starts, on purpose below the minute the site states.
+         * Where the learned window starts: the minute the site states in its own answer.
          *
-         * The site answers "retry in a minute", so the first attempt at forty seconds is refused
-         * when that minute is real — one validation spent, and the refusal widens the window by one
-         * step until it reaches what the site actually keeps. The value is kept between runs, so
-         * that price is paid once; and when the site turns out to be quicker than its own message,
-         * every window afterwards is twenty-five seconds shorter than it used to be.
+         * Anything below that probes inside the window the site describes, and a refused probe is
+         * what lengthens the punishment it applies — a start under the minute turns a wait into a
+         * chase that never catches up. Starting at the minute costs at most one refused attempt, the
+         * margin the site keeps on its own clock, and the learned value only climbs from there when
+         * the site turns out to be stricter than it says.
          */
-        private val CAPTCHA_COOLDOWN_BASE = 40.seconds
+        private val CAPTCHA_COOLDOWN_BASE = 60.seconds
 
         /**
          * The most this source waits, for one window plus the jitter and for a whole wait.
