@@ -1,14 +1,14 @@
 package keiyoushi.lib.randomua
 
 import android.os.Looper
-import eu.kanade.tachiyomi.network.GET
 import eu.kanade.tachiyomi.network.NetworkHelper
-import eu.kanade.tachiyomi.network.await
+import keiyoushi.network.call
 import keiyoushi.utils.parseAs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Serializable
 import okhttp3.CacheControl
+import okhttp3.Request
 import okhttp3.brotli.BrotliInterceptor
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -36,13 +36,13 @@ internal fun getRandomUserAgent(
     if (!userAgent.isNullOrEmpty()) return userAgent
 
     // avoid network on main thread when webview screen accesses headers
-    val uaRequest = if (Looper.myLooper() == Looper.getMainLooper()) {
-        GET(UA_DB_URL, cache = CacheControl.FORCE_CACHE)
-    } else {
-        GET(UA_DB_URL)
-    }
+    val onMainThread = Looper.myLooper() == Looper.getMainLooper()
+    val uaRequest = Request.Builder()
+        .url(UA_DB_URL)
+        .apply { if (onMainThread) cacheControl(CacheControl.FORCE_CACHE) }
+        .build()
 
-    val uaResponse = runBlocking(Dispatchers.IO) { client.newCall(uaRequest).await() }
+    val uaResponse = runBlocking(Dispatchers.IO) { client.call(uaRequest, ensureSuccess = false) }
 
     if (!uaResponse.isSuccessful) {
         uaResponse.close()

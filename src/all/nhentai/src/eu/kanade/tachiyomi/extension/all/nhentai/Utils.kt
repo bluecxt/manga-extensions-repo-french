@@ -34,3 +34,8 @@ fun getTags(data: Hentai): String {
     val tags = data.tags.filter { it.type == "tag" }
     return tags.map { it.name }.sorted().joinToString()
 }
+
+fun getTagList(data: Hentai): List<String> {
+    val tags = data.tags.filter { it.type == "tag" }
+    return tags.map { it.name }.sorted()
+}

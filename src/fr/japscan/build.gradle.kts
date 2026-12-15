@@ -8,7 +8,6 @@ keiyoushi {
     name = "Japscan"
     versionCode = 86 // upstream: none
     contentWarning = ContentWarning.SAFE
-    libVersion = "1.6"
 
     source {
         lang = "fr"

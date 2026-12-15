@@ -1,6 +1,6 @@
 package eu.kanade.tachiyomi.extension.all.hentaipaw
 
-import eu.kanade.tachiyomi.source.model.SManga
+import keiyoushi.source.model.SManga
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -16,7 +16,7 @@ data class MangaDto(
     val id: Long,
     val title: String,
     val url: String = "",
-    @SerialName("thumbnail_url") val thumbnailUrl: String? = null,
+    @SerialName("thumbnailUrl") val thumbnailUrl: String? = null,
     @SerialName("cover_url") val coverUrl: String? = null,
     val artist: String? = null,
     val author: String? = null,
@@ -28,7 +28,7 @@ data class MangaDto(
         title = this@MangaDto.title
         url = "/api/manga/$id"
         val rawThumb = this@MangaDto.thumbnailUrl ?: this@MangaDto.coverUrl
-        thumbnail_url = when {
+        thumbnailUrl = when {
             rawThumb.isNullOrBlank() -> "https://cdn.imagedeliveries.com/$id/thumbnails/cover.webp"
             rawThumb.startsWith("/") -> "https://cdn.imagedeliveries.com$rawThumb"
             else -> rawThumb
@@ -36,8 +36,17 @@ data class MangaDto(
         artist = this@MangaDto.artist
         author = this@MangaDto.author
         description = this@MangaDto.description
-        genre = this@MangaDto.genre.joinToString(", ")
-        status = this@MangaDto.status
+        genres = this@MangaDto.genre
+        // The API sends the app's own status codes
+        status = when (this@MangaDto.status) {
+            1 -> SManga.Status.ONGOING
+            2 -> SManga.Status.COMPLETED
+            3 -> SManga.Status.LICENSED
+            4 -> SManga.Status.PUBLISHING_FINISHED
+            5 -> SManga.Status.CANCELLED
+            6 -> SManga.Status.ON_HIATUS
+            else -> SManga.Status.UNKNOWN
+        }
         initialized = isDetails
     }
 }
@@ -46,9 +55,9 @@ data class MangaDto(
 data class ChapterDto(
     val id: Long,
     val name: String = "Chapter 1",
-    @SerialName("chapter_number") val chapterNumber: Float = 1.0f,
+    @SerialName("chapterNumber") val chapterNumber: Float = 1.0f,
     val url: String = "",
-    @SerialName("date_upload") val dateUpload: Long = 0L,
+    @SerialName("dateUpload") val dateUpload: Long = 0L,
 )
 
 @Serializable

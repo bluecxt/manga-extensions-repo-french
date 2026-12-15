@@ -1,18 +1,17 @@
 package eu.kanade.tachiyomi.extension.all.pururin
 
-import eu.kanade.tachiyomi.network.GET
 import eu.kanade.tachiyomi.source.model.FilterList
-import eu.kanade.tachiyomi.source.model.MangasPage
-import eu.kanade.tachiyomi.source.model.Page
-import eu.kanade.tachiyomi.source.model.SChapter
-import eu.kanade.tachiyomi.source.model.SManga
 import keiyoushi.annotation.Source
 import keiyoushi.network.Fetch
 import keiyoushi.network.fetch
 import keiyoushi.network.get
 import keiyoushi.network.post
 import keiyoushi.source.KeiSource
-import keiyoushi.source.SMangaUpdate
+import keiyoushi.source.model.MangasPage
+import keiyoushi.source.model.Page
+import keiyoushi.source.model.SChapter
+import keiyoushi.source.model.SManga
+import keiyoushi.source.model.SMangaUpdate
 import keiyoushi.utils.asJsoup
 import keiyoushi.utils.attrOrNull
 import keiyoushi.utils.firstInstanceOrNull
@@ -54,9 +53,9 @@ class Pururin(
 
     override fun OkHttpClient.Builder.configureClient(): OkHttpClient.Builder = addInterceptor(this@Pururin::legacyMarkupInterceptor)
 
-    override suspend fun getPopularManga(page: Int): MangasPage = client.get("$baseUrl/browse$langPath?sort=most-popular&page=$page", Fetch.DOCUMENT).parseMangaList()
+    override suspend fun getPopularMangaList(page: Int): MangasPage = client.get("$baseUrl/browse$langPath?sort=most-popular&page=$page", Fetch.DOCUMENT).parseMangaList()
 
-    override suspend fun getLatestUpdates(page: Int): MangasPage = client.get("$baseUrl/browse$langPath?page=$page", Fetch.DOCUMENT).parseMangaList()
+    override suspend fun getLatestMangaList(page: Int): MangasPage = client.get("$baseUrl/browse$langPath?page=$page", Fetch.DOCUMENT).parseMangaList()
 
     override suspend fun getSearchMangaList(page: Int, query: String, filters: FilterList): MangasPage {
         val includeTags = mutableListOf<Pair<String, String>>()
@@ -127,7 +126,7 @@ class Pururin(
     }
 
     // Details and chapters come from the same gallery page, so it is fetched once and both flags are ignored.
-    override suspend fun fetchMangaUpdate(
+    override suspend fun getMangaUpdate(
         manga: SManga,
         chapters: List<SChapter>,
         fetchDetails: Boolean,
@@ -153,7 +152,7 @@ class Pururin(
     override val supportsRelatedMangas = true
 
     // The gallery page lists a few similar galleries below the comments, a different pick on every load
-    override suspend fun fetchRelatedMangaList(manga: SManga): List<SManga> = client.get("$baseUrl${manga.url}", Fetch.DOCUMENT).asJsoup()
+    override suspend fun getRelatedMangaList(manga: SManga): List<SManga> = client.get("$baseUrl${manga.url}", Fetch.DOCUMENT).asJsoup()
         .select(".row-gallery-small a.card-gallery")
         .mapNotNull { it.toSMangaOrNull() }
 
@@ -180,7 +179,7 @@ class Pururin(
         return SManga.create().apply {
             title = cardTitle
             setUrlWithoutDomain(absUrl("href"))
-            thumbnail_url = select("img").attr("abs:src")
+            thumbnailUrl = select("img").attr("abs:src")
         }
     }
 
@@ -201,7 +200,7 @@ class Pururin(
         author = gallery.select("a[href*=/circle/]").eachText().joinToString()
             .ifEmpty { gallery.select("[itemprop=author]").text() }
         artist = gallery.select("[itemprop=author]").eachText().joinToString()
-        genre = gallery.select("a[href*=/content/]").eachText().joinToString()
+        genres = gallery.select("a[href*=/content/]").eachText()
         description = gallery.select(".table-info tr")
             .mapNotNull { tr ->
                 val cells = tr.select("td")
@@ -214,8 +213,8 @@ class Pururin(
                 cells[0].text() + ": " + values.joinToString { it.text() }
             }
             .joinToString("\n")
-        status = SManga.COMPLETED
-        thumbnail_url = gallery.select("img").attr("abs:src")
+        status = SManga.Status.COMPLETED
+        thumbnailUrl = gallery.select("img").attr("abs:src")
     }
 
     private fun List<Pair<String, String>>.toValue(): String = "[${this.joinToString(",") { "{\"id\":${it.first},\"name\":\"${it.second}\"}" }}]"
@@ -262,7 +261,9 @@ class Pururin(
         .build()
 
     // Komikku's default sends it without browser headers
-    fun chapterListRequest(manga: SManga): Request = GET("$baseUrl${manga.url}", headers).newBuilder()
+    fun chapterListRequest(manga: SManga): Request = Request.Builder()
+        .url("$baseUrl${manga.url}")
+        .headers(headers)
         .fetch(Fetch.DOCUMENT)
         .build()
 

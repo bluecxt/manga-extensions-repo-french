@@ -7,15 +7,15 @@ import androidx.preference.PreferenceScreen
 import eu.kanade.tachiyomi.source.ConfigurableSource
 import eu.kanade.tachiyomi.source.model.Filter
 import eu.kanade.tachiyomi.source.model.FilterList
-import eu.kanade.tachiyomi.source.model.MangasPage
-import eu.kanade.tachiyomi.source.model.Page
-import eu.kanade.tachiyomi.source.model.SChapter
-import eu.kanade.tachiyomi.source.model.SManga
 import keiyoushi.annotation.Source
 import keiyoushi.network.Fetch
 import keiyoushi.network.get
 import keiyoushi.source.KeiSource
-import keiyoushi.source.SMangaUpdate
+import keiyoushi.source.model.MangasPage
+import keiyoushi.source.model.Page
+import keiyoushi.source.model.SChapter
+import keiyoushi.source.model.SManga
+import keiyoushi.source.model.SMangaUpdate
 import keiyoushi.utils.applicationContext
 import keiyoushi.utils.getPreferencesLazy
 import keiyoushi.utils.parseAs
@@ -224,7 +224,7 @@ class HentaiPaw(
     }
 
     // Popular Manga
-    override suspend fun getPopularManga(page: Int): MangasPage {
+    override suspend fun getPopularMangaList(page: Int): MangasPage {
         ensureConfigured()
         val targetLang = apiLang
         val url = if (targetLang != null) {
@@ -237,7 +237,7 @@ class HentaiPaw(
     }
 
     // Latest Updates
-    override suspend fun getLatestUpdates(page: Int): MangasPage {
+    override suspend fun getLatestMangaList(page: Int): MangasPage {
         ensureConfigured()
         val targetLang = apiLang
         val url = if (targetLang != null) {
@@ -350,7 +350,7 @@ class HentaiPaw(
     }
 
     // Manga Details & Chapters Update
-    override suspend fun fetchMangaUpdate(
+    override suspend fun getMangaUpdate(
         manga: SManga,
         chapters: List<SChapter>,
         fetchDetails: Boolean,
@@ -370,8 +370,8 @@ class HentaiPaw(
             chapterDtos.map { dto ->
                 SChapter.create().apply {
                     name = dto.name
-                    chapter_number = dto.chapterNumber
-                    date_upload = dto.dateUpload
+                    chapterNumber = dto.chapterNumber
+                    dateUpload = dto.dateUpload
                     url = "/api/manga/${dto.id}/pages"
                 }
             }

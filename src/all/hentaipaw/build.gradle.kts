@@ -8,7 +8,6 @@ keiyoushi {
     name = "HentaiPaw"
     versionCode = 12
     contentWarning = ContentWarning.NSFW
-    libVersion = "1.6"
 
     listOf("all", "en", "fr", "ja", "zh", "es", "ko", "pt", "ru", "it", "de").forEach { sourceLang ->
         source {

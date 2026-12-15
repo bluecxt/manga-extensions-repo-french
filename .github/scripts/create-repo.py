@@ -97,6 +97,7 @@ for apk in sorted(REPO_APK_DIR.glob("*.apk")):
                 "lang": s["lang"],
                 "id": s["id"],
                 "baseUrl": s["baseUrl"],
+                "mirrorUrls": s.get("mirrorUrls", []),
                 "versionId": s.get("versionId", 1),
             })
     elif package_name in existing_index_by_pkg:
@@ -187,6 +188,7 @@ for entry in index_min_data:
                     name=source["name"],
                     language=source["lang"] or entry["lang"],
                     homeUrl=source["baseUrl"],
+                    mirrorUrls=list(source.get("mirrorUrls", [])),
                 )
                 for source in entry["sources"]
             ],
