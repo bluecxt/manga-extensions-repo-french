@@ -8,7 +8,6 @@ keiyoushi {
     name = "Pururin"
     versionCode = 3
     contentWarning = ContentWarning.NSFW
-    libVersion = "1.6"
 
     listOf("all", "en", "ja").forEach { sourceLang ->
         source {
