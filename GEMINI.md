@@ -41,7 +41,26 @@ Les dépôts parents configurés :
 - **cursed** : `https://github.com/yuzono/cursed-manga-extensions.git` (Branche : `main` — l'ancienne branche `master` a été supprimée upstream et fusionnée dans `main`)
 
 #### Dernière Maintenance
-- **Date :** 30 Novembre 2026
+- **Date :** 15 Décembre 2026
+- **État :**
+  - Remotes : `yuzono/main` = `e49126a5b7` (**238 commits** depuis le 30/11), `cursed/main` = `21c69787b5` (**28 commits**).
+  - **Refonte majeure des modèles de source** (upstream #21741 « use Core source models », #21746 « Vendor extensions-lib as a stub module and drop libVersion ») : les modèles vivent dans `core` (`keiyoushi.source.model.*`) et non plus dans `eu.kanade.tachiyomi.source.model.*`. Champs en camelCase (`thumbnailUrl`, `dateUpload`, `updateStrategy`, `chapterNumber`, `scanlators`, `genres`, `status = SManga.Status.*`), `SMangaUpdate.manga()` appelé, et nouvelles méthodes `KeiSource` : `getPopularMangaList`, `getLatestMangaList`, `getMangaUpdate`, `getRelatedMangaList` (les anciennes `getPopularManga`/`getLatestUpdates`/`getPageList`/`getImageUrl` deviennent `final` et délèguent via `toLib()`/`toCore()`). Un `SManga`/`SChapter` se construit toujours via `SManga.create()`/`SChapter.create()` (déprécié).
+  - **Nouveaux modules racine** : `stub/` (stubs de l'app, remplace la dépendance `extensions-lib`), `lint-rules/` (règles lint `keiyoushi.lint`), `lib/webviewpatch` (de retour : `git add` depuis l'upstream, il passe par le runtime `keiyoushi-runtime`).
+  - **`gradle/build-logic` resynchronisé de l'upstream** : le runtime `keiyoushiRuntime` est **réintroduit** (`Runtime.kt`, `GenerateRuntimeSourcesTask.kt`, `KeiyoushiRuntimeExtension.kt`), `libVersion` disparaît du DSL (`EXTENSION_LIB_VERSION = "1.6"` en dur), `compileOnly(project(":stub"))`, variante `:stub` pour les dépendances de projet. Les ajouts fork de `SpotlessPlugin.kt` (RandomUAChecker + `targetExclude("**/build/**")`) sont conservés.
+  - **Toolchain** : `gradle/libs.versions.toml`, `gradle.properties`, `settings.gradle.kts` et wrapper repris de l'upstream — Gradle **9.9.4**, AGP 9.5.3, lint 32.5.3, `keiyoushi-runtime` v1, `:stub` et `:lint-rules` inclus, miroir Maven Central Google en CI, `org.gradle.tooling.parallel=true`. `rxjava` et `tachiyomi-lib-v14/v16` supprimés (plus utilisés).
+  - **`core`, `compiler`, `lib`, `lib-multisrc`** : synchro complète (aucune divergence locale). Libs : `lib/aessiv` (nouveau crypto X25519/ChaCha20), `lib/secretstream` réduit, `clipstudioreader`, `e4p`, `publus`, `speedbinb` ; libs fork-only conservées (`randomua`, `seedrandom`, `twocaptcha`, `zipinterceptor`, `cookieinterceptor`, `cryptoaes`).
+  - **71 extensions restaurées depuis `yuzono`** + **4 modules `cursed`** (`ehentai`, `hitomi`, `nhentai`, `pururin`).
+  - **`libVersion` retiré** des 7 `build.gradle.kts` qui le portaient encore (`japscan`, `japscanneo`, `hentaipaw` + les 4 modules `cursed`).
+  - **Customs migrés à la main vers la nouvelle API** : `src/fr/japscan`, `src/fr/japscanneo`, `src/all/hentaipaw`, `src/all/niadd`, `src/all/mangadex` (blocs BLC réappliqués sur `Filters.kt`/`MangaDex.kt` après refonte upstream du module), `src/all/mangaball`, `src/fr/lesporoiniens` (patch ImgChest conservé). `lib/randomua` migré de `eu.kanade.tachiyomi.network.GET/await` vers `keiyoushi.network.call` ; `nhentai`/`pururin` passent de `GET(...)` aux `Request.Builder`.
+  - **Les 4 modules `cursed` ne sont pas migrés en amont** (`cursed/main` n'a pas suivi la refonte) : ils ont été migrés ici à la main (codemod import/chanps + `genre`/`scanlator`/`status`). À refaire au prochain sync si `cursed` l'est aussi.
+  - Validation : `CI=true ./gradlew compileDebugKotlin` → **BUILD SUCCESSFUL** ; `assembleDebug` OK sur les 11 modules custom/cursed.
+  - **Pièges** :
+    - `spotlessApply` à la racine flake en parallèle (`Could not read path build/spotless-clean/...`) : lancer **module par module** avec `--no-parallel`, ou rester en mode CI (`CI=true` → `spotlessCheck`).
+    - Ne pas restaurer de modules upstream absents ici (`ar`, `es`, `id`, `ja`, `ko`, `pt`, `tr`, `vi`, `zh`) : voir la note du 28/11.
+    - Aucune extension FR ajoutée/retirée upstream cette fois ; les 8 FR upstream non importées restent `banchanscan`, `blossomscans`, `chaostrad`, `dassouscan`, `hanabook`, `kanakonohast`, `onlyyaoiscantrad`, `onlyyuriscantrad`.
+
+#### Maintenance Précédente (30 Novembre 2026)
+- **État :**
 - **État :**
   - Remotes : `yuzono/main` = `3e3ddba87b` (**66 commits** depuis le 28/11), `cursed/main` = `728635a04a` (inchangé).
   - **`core`** : `WebView.kt` (+26/−4) — `mixedContentMode` exposé et forcé à `MIXED_CONTENT_ALWAYS_ALLOW`, et `setUpMeasuring()` qui mesure la zone de `showToUser` dans un JS world dédié (Chromium 146+, `JS_INJECTION_IN_FRAME_AND_WORLD`) pour que les scripts de la page ne voient pas l'overlay (#21540, #21593).
@@ -141,15 +160,15 @@ git restore --source=yuzono/main -- src/fr/nouvelle_extension
   - `lib:twocaptcha` (fork-only) pour la résolution Cloudflare Turnstile via `createCloudflareInterceptor`.
   - Déduplication SHA-256 et cache local des pages.
   - **Aucun `git restore --source=yuzono/main -- src/fr/japscan` : toute évolution Japscan se fait à la main, côté fork.**
-- **`src/all/niadd`** : Modifiée pour corriger le formatage et l'ordre des chapitres :
+- **`src/all/niadd`** : Modifiée pour corriger le formatage et l'ordre des chapitres (API `keiyoushi.source.model` depuis le 15/12/2026, champs camelCase) :
   - Parsing corrigé du nom de chapitre ciblant `span.chp-title` (évite de concaténer vues et date dans le titre).
   - Parsing étendu du numéro de chapitre (`CHAPTER_NUMBER_REGEX` gérant Vol/Volume, Ch/Chapitre, Capitulo).
-  - Tri automatique descendant par `chapter_number` dans `chapterListParse` pour corriger les chapitres mal ordonnés sur le site.
+  - Tri automatique descendant par `chapterNumber` dans `chapterListParse` pour corriger les chapitres mal ordonnés sur le site.
   - **Ne pas écraser aveuglément depuis `upstream`** sans préserver ces correctifs de tri et parsing.
-- **`src/all/hentaipaw`** : Extension custom du fork, **absente de l'upstream** (`yuzono`/`cursed`) — elle n'existe qu'ici, ne jamais la supprimer lors d'une synchro
+- **`src/all/hentaipaw`** : Extension custom du fork (multi-langues, `versionCode = 12`) — l'upstream `yuzono` en a désormais une version minimaliste (`versionCode = 1`, lang `all` uniquement) : **ne pas l'écraser**, notre implémentation est bien plus complète (préférences, filtres, API).
 - **`src/all/mangadex`** : Correctifs fork marqués `// BLC -->` / `// BLC <--` :
-  - Ajout d'une préférence `hasAvailableChapters` par langue (`MDConstants.getHasAvailableChaptersPrefKey`) et du `HasAvailableChaptersFilter` correspondant (état initial repris des préférences).
-  - `versionCode = 1` (`// upstream: 0`).
+  - L'upstream a absorbé le filtre `hasAvailableChapters` (dans `Filters.kt`) mais **pas** la préférence par langue qui fixe son état initial : le bloc BLC est réappliqué sur `Filters.kt` (`createFilterList(..., hasAvailableChapters)` + `HasAvailableChaptersFilter(name, defaultState)`) et `MangaDex.kt` (switch dans `setupPreferenceScreen`, lecture de `HAS_AVAILABLE_CHAPTERS_PREF`).
+  - `MDConstants.kt` et `MangaDexFilters.kt` n'existent plus (refonte upstream : `Dto.kt` + `Filters.kt` + `MangaDex.kt`).
   - **Conserver les blocs BLC lors de toute resynchro upstream.**
 - **`src/all/mangaball`** : Correctifs fork marqués `// BLC -->` / `// BLC <--` :
   - Filtre « has available chapters » (`Filters.kt`) et logique associée dans `MangaBall.kt`.
