@@ -167,7 +167,17 @@ jobs:
             echo "ERROR: No APK found to extract fingerprint!"
             exit 1
           fi
-          FINGERPRINT=$(keytool -printcert -jarfile "$SAMPLE_APK" | grep "SHA256:" | head -n 1 | awk -F': ' '{print $2}' | sed 's/://g' | tr '[:upper:]' '[:lower:]')
+          # The release APK is signed with v2/v3 only (no META-INF, so keytool -printcert -jarfile
+          # finds nothing): apksigner reads the signing block. keytool stays as a fallback.
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -n 1)
+          FINGERPRINT=""
+          if [ -n "$APKSIGNER" ]; then
+            FINGERPRINT=$("$APKSIGNER" verify --print-certs "$SAMPLE_APK" 2>/dev/null \
+              | grep -i "SHA-256 digest" | head -n 1 | awk -F': ' '{print $NF}' | tr -d ':' | tr '[:upper:]' '[:lower:]')
+          fi
+          if [ -z "$FINGERPRINT" ]; then
+            FINGERPRINT=$(keytool -printcert -jarfile "$SAMPLE_APK" | grep "SHA256:" | head -n 1 | awk -F': ' '{print $2}' | sed 's/://g' | tr '[:upper:]' '[:lower:]')
+          fi
           if [ -z "$FINGERPRINT" ]; then
             echo "ERROR: Failed to extract signing key fingerprint from $SAMPLE_APK!"
             exit 1
