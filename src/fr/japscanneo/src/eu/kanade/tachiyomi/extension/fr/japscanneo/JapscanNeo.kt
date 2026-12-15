@@ -3,17 +3,17 @@ package eu.kanade.tachiyomi.extension.fr.japscanneo
 import android.content.SharedPreferences
 import androidx.preference.EditTextPreference
 import androidx.preference.PreferenceScreen
-import eu.kanade.tachiyomi.network.GET
-import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.source.ConfigurableSource
 import eu.kanade.tachiyomi.source.model.FilterList
-import eu.kanade.tachiyomi.source.model.MangasPage
-import eu.kanade.tachiyomi.source.model.Page
-import eu.kanade.tachiyomi.source.model.SChapter
-import eu.kanade.tachiyomi.source.model.SManga
 import keiyoushi.annotation.Source
+import keiyoushi.network.Fetch
+import keiyoushi.network.get
 import keiyoushi.source.KeiSource
-import keiyoushi.source.SMangaUpdate
+import keiyoushi.source.model.MangasPage
+import keiyoushi.source.model.Page
+import keiyoushi.source.model.SChapter
+import keiyoushi.source.model.SManga
+import keiyoushi.source.model.SMangaUpdate
 import keiyoushi.utils.getPreferencesLazy
 import keiyoushi.utils.parseAs
 import kotlinx.serialization.Serializable
@@ -68,7 +68,7 @@ abstract class JapscanNeo :
         }
 
         val response = try {
-            apiClient.newCall(GET(url, headers)).awaitSuccess()
+            apiClient.get(url, headers, Fetch.NONE)
         } catch (e: Exception) {
             val msg = e.message.orEmpty()
             if (msg.contains("401") || msg.contains("403")) {
@@ -87,7 +87,7 @@ abstract class JapscanNeo :
 
     // Popular
 
-    override suspend fun getPopularManga(page: Int): MangasPage {
+    override suspend fun getPopularMangaList(page: Int): MangasPage {
         val url = "$baseUrl/api/manga".toHttpUrl().newBuilder()
             .addQueryParameter("page", page.toString())
             .addQueryParameter("sort", "POPULAR")
@@ -97,7 +97,7 @@ abstract class JapscanNeo :
             SManga.create().apply {
                 this.url = "/api/manga/${item.slug}"
                 title = item.title
-                thumbnail_url = "$baseUrl/api/manga/${item.slug}/cover"
+                thumbnailUrl = "$baseUrl/api/manga/${item.slug}/cover"
                 status = parseStatus(item.status)
             }
         }
@@ -106,7 +106,7 @@ abstract class JapscanNeo :
 
     // Latest
 
-    override suspend fun getLatestUpdates(page: Int): MangasPage {
+    override suspend fun getLatestMangaList(page: Int): MangasPage {
         val url = "$baseUrl/api/manga/updates".toHttpUrl().newBuilder()
             .addQueryParameter("page", page.toString())
             .build()
@@ -115,7 +115,7 @@ abstract class JapscanNeo :
             SManga.create().apply {
                 this.url = "/api/manga/${item.mangaSlug}"
                 title = item.mangaTitle
-                thumbnail_url = "$baseUrl/api/manga/${item.mangaSlug}/cover"
+                thumbnailUrl = "$baseUrl/api/manga/${item.mangaSlug}/cover"
             }
         }
         return MangasPage(mangas, updates.isNotEmpty())
@@ -132,7 +132,7 @@ abstract class JapscanNeo :
             SManga.create().apply {
                 this.url = "/api/manga/${item.slug}"
                 title = item.title
-                thumbnail_url = "$baseUrl/api/manga/${item.slug}/cover"
+                thumbnailUrl = "$baseUrl/api/manga/${item.slug}/cover"
                 status = parseStatus(item.status)
             }
         }
@@ -141,7 +141,7 @@ abstract class JapscanNeo :
 
     // Details & Chapters
 
-    override suspend fun fetchMangaUpdate(
+    override suspend fun getMangaUpdate(
         manga: SManga,
         chapters: List<SChapter>,
         fetchDetails: Boolean,
@@ -153,12 +153,12 @@ abstract class JapscanNeo :
             SManga.create().apply {
                 url = "/api/manga/${data.details.slug}"
                 title = data.details.title
-                thumbnail_url = data.details.coverUrl
+                thumbnailUrl = data.details.coverUrl
                 description = data.details.synopsis
                 author = data.details.author
                 artist = data.details.artist ?: data.details.author
                 status = parseStatus(data.details.status)
-                genre = data.details.genres?.joinToString(", ")
+                genres = data.details.genres.orEmpty()
             }
         } else {
             manga
@@ -168,8 +168,8 @@ abstract class JapscanNeo :
                 SChapter.create().apply {
                     url = "/api/manga/${ch.mangaSlug}/chapters/${ch.chapterSlug}/pages"
                     name = ch.name
-                    chapter_number = ch.chapterNumber
-                    date_upload = ch.releaseDate ?: 0L
+                    chapterNumber = ch.chapterNumber
+                    dateUpload = ch.releaseDate ?: 0L
                 }
             }
         } else {
@@ -208,10 +208,10 @@ abstract class JapscanNeo :
 
     private fun extractSlug(url: String): String = url.trimEnd('/').substringAfterLast('/')
 
-    private fun parseStatus(status: String?): Int = when (status?.uppercase()) {
-        "ONGOING" -> SManga.ONGOING
-        "COMPLETED" -> SManga.COMPLETED
-        else -> SManga.UNKNOWN
+    private fun parseStatus(status: String?): SManga.Status = when (status?.uppercase()) {
+        "ONGOING" -> SManga.Status.ONGOING
+        "COMPLETED" -> SManga.Status.COMPLETED
+        else -> SManga.Status.UNKNOWN
     }
 
     @Serializable
