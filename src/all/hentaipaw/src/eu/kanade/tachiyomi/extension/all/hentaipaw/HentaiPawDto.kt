@@ -16,13 +16,14 @@ data class MangaDto(
     val id: Long,
     val title: String,
     val url: String = "",
-    @SerialName("thumbnailUrl") val thumbnailUrl: String? = null,
+    @SerialName("thumbnail_url") val thumbnailUrl: String? = null,
     @SerialName("cover_url") val coverUrl: String? = null,
     val artist: String? = null,
     val author: String? = null,
     val description: String? = null,
     val genre: List<String> = emptyList(),
     val status: Int = 2,
+    @SerialName("date_upload") val dateUpload: Long = 0L,
 ) {
     fun toSManga(isDetails: Boolean = false): SManga = SManga.create().apply {
         title = this@MangaDto.title
@@ -55,9 +56,9 @@ data class MangaDto(
 data class ChapterDto(
     val id: Long,
     val name: String = "Chapter 1",
-    @SerialName("chapterNumber") val chapterNumber: Float = 1.0f,
+    @SerialName("chapter_number") val chapterNumber: Float = 1.0f,
     val url: String = "",
-    @SerialName("dateUpload") val dateUpload: Long = 0L,
+    @SerialName("date_upload") val dateUpload: Long = 0L,
 )
 
 @Serializable

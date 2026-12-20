@@ -181,6 +181,8 @@ class HentaiPaw(
         if (url.isBlank()) return
         val secret = apiSecret
 
+        if (!isFetchingFilters.compareAndSet(false, true)) return
+
         try {
             val req = okhttp3.Request.Builder()
                 .url("$url/api/manga/filters/popular?limit=25")
@@ -212,6 +214,8 @@ class HentaiPaw(
             }
         } catch (e: Exception) {
             Log.w(TAG, "Failed to refresh popular filters in background: ${e.message}")
+        } finally {
+            isFetchingFilters.set(false)
         }
     }
 
@@ -331,6 +335,10 @@ class HentaiPaw(
                 addQueryParameter("max_pages", it.toString())
             }
 
+            if (allFilters.filterIsInstance<DownloadedOnlyFilter>().firstOrNull()?.state == true) {
+                addQueryParameter("downloaded", "true")
+            }
+
             // Sorting & Seed
             val sortFilter = allFilters.filterIsInstance<SortFilter>().firstOrNull()
             val sort = sortFilter?.selectedSort.orEmpty()
@@ -358,23 +366,25 @@ class HentaiPaw(
     ): SMangaUpdate {
         ensureConfigured()
         Log.d(TAG, "[$lang] fetchMangaUpdate for ${manga.url} (fetchDetails=$fetchDetails, fetchChapters=$fetchChapters)")
-        val updatedManga = if (fetchDetails) {
-            val dto = client.get("$baseUrl${manga.url}", Fetch.XHR).parseAs<MangaDto>()
-            dto.toSManga(isDetails = true)
+        val fetchedDto = if (fetchDetails) {
+            client.get("$baseUrl${manga.url}", Fetch.XHR).parseAs<MangaDto>()
         } else {
-            manga
+            null
         }
+        val updatedManga = fetchedDto?.toSManga(isDetails = true) ?: manga
 
         val updatedChapters = if (fetchChapters) {
-            val chapterDtos = client.get("$baseUrl${manga.url}/chapters", Fetch.XHR).parseAs<List<ChapterDto>>()
-            chapterDtos.map { dto ->
+            val mangaId = manga.url.substringAfterLast("/").substringBefore("?")
+            listOf(
                 SChapter.create().apply {
-                    name = dto.name
-                    chapterNumber = dto.chapterNumber
-                    dateUpload = dto.dateUpload
-                    url = "/api/manga/${dto.id}/pages"
-                }
-            }
+                    name = "Chapter 1"
+                    chapterNumber = 1.0f
+                    dateUpload = fetchedDto?.dateUpload?.takeIf { it > 0L }
+                        ?: chapters.firstOrNull()?.dateUpload
+                        ?: 0L
+                    url = "/api/manga/$mangaId/pages"
+                },
+            )
         } else {
             chapters
         }
@@ -447,6 +457,9 @@ class HentaiPaw(
 
         // 2. Sort
         filters.add(SortFilter())
+
+        // 2b. Offline filter
+        filters.add(DownloadedOnlyFilter())
 
         // 3. Pages
         filters.add(PageFoldable())
@@ -555,16 +568,20 @@ class HentaiPaw(
         }
     }
 
+    class DownloadedOnlyFilter : Filter.CheckBox("Downloaded only (Offline)")
+
     class SortFilter :
         Filter.Select<String>(
             "Sort by",
-            arrayOf("Latest", "Popular", "Pages", "Random"),
+            arrayOf("Latest", "Oldest", "Popular", "Most pages", "Fewest pages", "Random"),
         ) {
         val selectedSort: String
             get() = when (state) {
-                1 -> "popular"
-                2 -> "pages"
-                3 -> "random"
+                1 -> "oldest"
+                2 -> "popular"
+                3 -> "pages"
+                4 -> "pages_asc"
+                5 -> "random"
                 else -> ""
             }
     }
@@ -619,6 +636,8 @@ class HentaiPaw(
 
         @Volatile
         private var currentSearchSeed: Long = 12345L
+
+        private val isFetchingFilters = java.util.concurrent.atomic.AtomicBoolean(false)
 
         private val DEFAULT_FILTER_OPTIONS = FilterOptionsDto(
             tags = listOf(
