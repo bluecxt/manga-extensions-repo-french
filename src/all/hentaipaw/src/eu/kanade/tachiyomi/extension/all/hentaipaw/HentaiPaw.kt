@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.extension.all.hentaipaw
 import android.content.SharedPreferences
 import android.util.Log
 import androidx.preference.EditTextPreference
+import androidx.preference.ListPreference
 import androidx.preference.PreferenceScreen
 import eu.kanade.tachiyomi.source.ConfigurableSource
 import eu.kanade.tachiyomi.source.model.Filter
@@ -74,6 +75,9 @@ class HentaiPaw(
             }
             return ""
         }
+
+    private val languageDisplayMode: String
+        get() = globalPrefs.getString(LANG_DISPLAY_PREF, "native") ?: "native"
 
     private val apiLang: String?
         get() = when (lang) {
@@ -237,7 +241,8 @@ class HentaiPaw(
             "$baseUrl/api/manga/popular?page=$page"
         }
         val dto = client.get(url, Fetch.XHR).parseAs<MangaListPageDto>()
-        return MangasPage(dto.mangas.map { it.toSManga() }, dto.hasNextPage)
+        val mode = languageDisplayMode
+        return MangasPage(dto.mangas.map { it.toSManga(languageDisplayMode = mode) }, dto.hasNextPage)
     }
 
     // Latest Updates
@@ -250,7 +255,8 @@ class HentaiPaw(
             "$baseUrl/api/manga/latest?page=$page"
         }
         val dto = client.get(url, Fetch.XHR).parseAs<MangaListPageDto>()
-        return MangasPage(dto.mangas.map { it.toSManga() }, dto.hasNextPage)
+        val mode = languageDisplayMode
+        return MangasPage(dto.mangas.map { it.toSManga(languageDisplayMode = mode) }, dto.hasNextPage)
     }
 
     // Search Manga
@@ -354,7 +360,8 @@ class HentaiPaw(
         }.build()
 
         val dto = client.get(url.toString(), Fetch.XHR).parseAs<MangaListPageDto>()
-        return MangasPage(dto.mangas.map { it.toSManga() }, dto.hasNextPage)
+        val mode = languageDisplayMode
+        return MangasPage(dto.mangas.map { it.toSManga(languageDisplayMode = mode) }, dto.hasNextPage)
     }
 
     // Manga Details & Chapters Update
@@ -371,7 +378,7 @@ class HentaiPaw(
         } else {
             null
         }
-        val updatedManga = fetchedDto?.toSManga(isDetails = true) ?: manga
+        val updatedManga = fetchedDto?.toSManga(isDetails = true, languageDisplayMode = languageDisplayMode) ?: manga
 
         val updatedChapters = if (fetchChapters) {
             val mangaId = manga.url.substringAfterLast("/").substringBefore("?")
@@ -622,12 +629,34 @@ class HentaiPaw(
                 true
             }
         }.also(screen::addPreference)
+
+        ListPreference(screen.context).apply {
+            key = LANG_DISPLAY_PREF
+            title = "Language Names Display"
+            entries = arrayOf(
+                "Native (日本語, 中文, 한국어...)",
+                "Français (Japonais, Chinois, Coréen...)",
+                "English (Japanese, Chinese, Korean...)",
+                "Romanized (Nihongo, Zhongwen, Hangugeo...)",
+            )
+            entryValues = arrayOf("native", "fr", "en", "romanized")
+            setDefaultValue("native")
+            value = languageDisplayMode
+            summary = "%s"
+            setOnPreferenceChangeListener { _, newValue ->
+                val mode = newValue.toString()
+                globalPrefs.edit().putString(LANG_DISPLAY_PREF, mode).apply()
+                preferences.edit().putString(LANG_DISPLAY_PREF, mode).apply()
+                true
+            }
+        }.also(screen::addPreference)
     }
 
     companion object {
         private const val TAG = "HentaiPaw"
         private const val API_URL_PREF = "paw_api_url"
         private const val API_SECRET_PREF = "paw_api_secret"
+        private const val LANG_DISPLAY_PREF = "paw_lang_display"
         private const val CACHED_FILTERS_PREF = "hentaipaw_cached_filters_json"
         private const val FILTERS_LAST_FETCH_PREF = "hentaipaw_filters_last_fetch"
 

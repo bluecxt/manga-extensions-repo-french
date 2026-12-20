@@ -25,7 +25,7 @@ data class MangaDto(
     val status: Int = 2,
     @SerialName("date_upload") val dateUpload: Long = 0L,
 ) {
-    fun toSManga(isDetails: Boolean = false): SManga = SManga.create().apply {
+    fun toSManga(isDetails: Boolean = false, languageDisplayMode: String = "native"): SManga = SManga.create().apply {
         title = this@MangaDto.title
         url = "/api/manga/$id"
         val rawThumb = this@MangaDto.thumbnailUrl ?: this@MangaDto.coverUrl
@@ -36,8 +36,25 @@ data class MangaDto(
         }
         artist = this@MangaDto.artist
         author = this@MangaDto.author
-        description = this@MangaDto.description
-        genres = this@MangaDto.genre
+        description = if (languageDisplayMode == "native" || this@MangaDto.description == null) {
+            this@MangaDto.description
+        } else {
+            this@MangaDto.description.lines().joinToString("\n") { line ->
+                if (line.startsWith("Language: ")) {
+                    val langs = line.removePrefix("Language: ")
+                        .split(",")
+                        .joinToString(", ") { formatLanguageName(it.trim(), languageDisplayMode) }
+                    "Language: $langs"
+                } else {
+                    line
+                }
+            }
+        }
+        genres = if (languageDisplayMode == "native") {
+            this@MangaDto.genre
+        } else {
+            this@MangaDto.genre.map { formatLanguageName(it, languageDisplayMode) }
+        }
         // The API sends the app's own status codes
         status = when (this@MangaDto.status) {
             1 -> SManga.Status.ONGOING
@@ -49,6 +66,85 @@ data class MangaDto(
             else -> SManga.Status.UNKNOWN
         }
         initialized = isDetails
+    }
+}
+
+private fun formatLanguageName(raw: String, mode: String): String {
+    if (mode == "native") return raw
+    return when (raw.trim().lowercase()) {
+        "日本語", "japanese", "jp", "ja" -> when (mode) {
+            "fr" -> "Japonais"
+            "en" -> "Japanese"
+            "romanized" -> "Nihongo"
+            else -> raw
+        }
+        "中文", "chinese", "cn", "zh" -> when (mode) {
+            "fr" -> "Chinois"
+            "en" -> "Chinese"
+            "romanized" -> "Zhongwen"
+            else -> raw
+        }
+        "한국어", "korean", "kr", "ko" -> when (mode) {
+            "fr" -> "Coréen"
+            "en" -> "Korean"
+            "romanized" -> "Hangugeo"
+            else -> raw
+        }
+        "русский", "russian", "ru" -> when (mode) {
+            "fr" -> "Russe"
+            "en" -> "Russian"
+            "romanized" -> "Russkiy"
+            else -> raw
+        }
+        "ไทย", "thai", "th" -> when (mode) {
+            "fr" -> "Thaï"
+            "en" -> "Thai"
+            "romanized" -> "Phasa Thai"
+            else -> raw
+        }
+        "tiếng việt", "vietnamese", "vi" -> when (mode) {
+            "fr" -> "Vietnamien"
+            "en" -> "Vietnamese"
+            "romanized" -> "Tieng Viet"
+            else -> raw
+        }
+        "english", "us", "en" -> when (mode) {
+            "fr" -> "Anglais"
+            "en" -> "English"
+            "romanized" -> "English"
+            else -> raw
+        }
+        "français", "french", "fr" -> when (mode) {
+            "fr" -> "Français"
+            "en" -> "French"
+            "romanized" -> "Francais"
+            else -> raw
+        }
+        "español", "spanish", "es" -> when (mode) {
+            "fr" -> "Espagnol"
+            "en" -> "Spanish"
+            "romanized" -> "Espanol"
+            else -> raw
+        }
+        "português", "portuguese", "pt" -> when (mode) {
+            "fr" -> "Portugais"
+            "en" -> "Portuguese"
+            "romanized" -> "Portugues"
+            else -> raw
+        }
+        "italiano", "italian", "it" -> when (mode) {
+            "fr" -> "Italien"
+            "en" -> "Italian"
+            "romanized" -> "Italiano"
+            else -> raw
+        }
+        "deutsch", "german", "de" -> when (mode) {
+            "fr" -> "Allemand"
+            "en" -> "German"
+            "romanized" -> "Deutsch"
+            else -> raw
+        }
+        else -> raw
     }
 }
 
