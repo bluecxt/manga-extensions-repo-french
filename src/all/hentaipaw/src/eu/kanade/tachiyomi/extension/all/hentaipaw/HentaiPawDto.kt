@@ -24,6 +24,7 @@ data class MangaDto(
     val genre: List<String> = emptyList(),
     val status: Int = 2,
     @SerialName("date_upload") val dateUpload: Long = 0L,
+    @SerialName("available_translations") val availableTranslations: List<String> = emptyList(),
 ) {
     fun toSManga(isDetails: Boolean = false, languageDisplayMode: String = "native"): SManga = SManga.create().apply {
         title = this@MangaDto.title

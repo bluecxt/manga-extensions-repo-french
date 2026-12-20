@@ -6,7 +6,7 @@ plugins {
 
 keiyoushi {
     name = "HentaiPaw"
-    versionCode = 14
+    versionCode = 15
     contentWarning = ContentWarning.NSFW
 
     listOf("all", "en", "fr", "ja", "zh", "es", "ko", "pt", "ru", "it", "de").forEach { sourceLang ->

@@ -79,6 +79,9 @@ class HentaiPaw(
     private val languageDisplayMode: String
         get() = globalPrefs.getString(LANG_DISPLAY_PREF, "native") ?: "native"
 
+    private val preferredTranslateLang: String
+        get() = globalPrefs.getString(TRANSLATE_LANG_PREF, "")?.trim().orEmpty().lowercase()
+
     private val apiLang: String?
         get() = when (lang) {
             "en" -> "us"
@@ -345,6 +348,10 @@ class HentaiPaw(
                 addQueryParameter("downloaded", "true")
             }
 
+            if (allFilters.filterIsInstance<TranslatedOnlyFilter>().firstOrNull()?.state == true) {
+                addQueryParameter("translated", "true")
+            }
+
             // Sorting & Seed
             val sortFilter = allFilters.filterIsInstance<SortFilter>().firstOrNull()
             val sort = sortFilter?.selectedSort.orEmpty()
@@ -373,8 +380,13 @@ class HentaiPaw(
     ): SMangaUpdate {
         ensureConfigured()
         Log.d(TAG, "[$lang] fetchMangaUpdate for ${manga.url} (fetchDetails=$fetchDetails, fetchChapters=$fetchChapters)")
+        val detailsUrl = if (apiLang != null) {
+            "$baseUrl${manga.url}?lang=$apiLang"
+        } else {
+            "$baseUrl${manga.url}"
+        }
         val fetchedDto = if (fetchDetails) {
-            client.get("$baseUrl${manga.url}", Fetch.XHR).parseAs<MangaDto>()
+            client.get(detailsUrl, Fetch.XHR).parseAs<MangaDto>()
         } else {
             null
         }
@@ -382,16 +394,32 @@ class HentaiPaw(
 
         val updatedChapters = if (fetchChapters) {
             val mangaId = manga.url.substringAfterLast("/").substringBefore("?")
-            listOf(
-                SChapter.create().apply {
-                    name = "Chapter 1"
-                    chapterNumber = 1.0f
-                    dateUpload = fetchedDto?.dateUpload?.takeIf { it > 0L }
-                        ?: chapters.firstOrNull()?.dateUpload
-                        ?: 0L
-                    url = "/api/manga/$mangaId/pages"
-                },
+            val baseDate = fetchedDto?.dateUpload?.takeIf { it > 0L }
+                ?: chapters.firstOrNull()?.dateUpload
+                ?: 0L
+            val dtoForChapters = fetchedDto ?: try {
+                client.get(detailsUrl, Fetch.XHR).parseAs<MangaDto>()
+            } catch (_: Exception) {
+                null
+            }
+            val translatedChapters = dtoForChapters?.availableTranslations.orEmpty().distinct().map { code ->
+                val norm = code.trim().lowercase()
+                SChapter(
+                    url = "/api/manga/$mangaId/pages?lang=$norm",
+                    name = "Chapter 1",
+                    chapterNumber = 1.0f,
+                    scanlators = listOf(translateLangLabel(norm)),
+                    dateUpload = baseDate,
+                )
+            }
+            val originalChapter = SChapter(
+                url = "/api/manga/$mangaId/pages",
+                name = "Chapter 1",
+                chapterNumber = 1.0f,
+                scanlators = listOf("Original"),
+                dateUpload = baseDate,
             )
+            translatedChapters + originalChapter
         } else {
             chapters
         }
@@ -399,8 +427,35 @@ class HentaiPaw(
         return SMangaUpdate(updatedManga, updatedChapters)
     }
 
+    private fun translateLangLabel(code: String): String = when (code) {
+        "fr" -> "Français (AI)"
+        "en" -> "English (AI)"
+        "es" -> "Español (AI)"
+        "de" -> "Deutsch (AI)"
+        "it" -> "Italiano (AI)"
+        "pt" -> "Português (AI)"
+        "ru" -> "Русский (AI)"
+        "jp", "ja" -> "日本語 (AI)"
+        "cn", "zh" -> "中文 (AI)"
+        "kr", "ko" -> "한국어 (AI)"
+        else -> "${code.uppercase()} (AI)"
+    }
+
     override fun getMangaUrl(manga: SManga): String {
         val id = manga.url.substringAfterLast("/").substringBefore("?")
+        val prefLang = preferredTranslateLang
+        val currentApiUrl = apiUrl
+        if (prefLang.isNotBlank() && currentApiUrl.isNotBlank()) {
+            val builder = "$currentApiUrl/api/manga/$id/translate-ui".toHttpUrlOrNull()?.newBuilder()
+            if (builder != null) {
+                builder.addQueryParameter("lang", prefLang)
+                val secret = apiSecret
+                if (secret.isNotBlank()) {
+                    builder.addQueryParameter("secret", secret)
+                }
+                return builder.build().toString()
+            }
+        }
         return "https://hentaipaw.com/articles/$id"
     }
 
@@ -465,8 +520,9 @@ class HentaiPaw(
         // 2. Sort
         filters.add(SortFilter())
 
-        // 2b. Offline filter
+        // 2b. Offline & translation filters
         filters.add(DownloadedOnlyFilter())
+        filters.add(TranslatedOnlyFilter())
 
         // 3. Pages
         filters.add(PageFoldable())
@@ -577,10 +633,12 @@ class HentaiPaw(
 
     class DownloadedOnlyFilter : Filter.CheckBox("Downloaded only (Offline)")
 
+    class TranslatedOnlyFilter : Filter.CheckBox("Translated only (AI)")
+
     class SortFilter :
         Filter.Select<String>(
             "Sort by",
-            arrayOf("Latest", "Oldest", "Popular", "Most pages", "Fewest pages", "Random"),
+            arrayOf("Latest", "Oldest", "Popular", "Most pages", "Fewest pages", "Random", "Translated"),
         ) {
         val selectedSort: String
             get() = when (state) {
@@ -589,6 +647,7 @@ class HentaiPaw(
                 3 -> "pages"
                 4 -> "pages_asc"
                 5 -> "random"
+                6 -> "translated"
                 else -> ""
             }
     }
@@ -650,6 +709,28 @@ class HentaiPaw(
                 true
             }
         }.also(screen::addPreference)
+
+        ListPreference(screen.context).apply {
+            key = TRANSLATE_LANG_PREF
+            title = "Preferred Translation Language"
+            entries = arrayOf(
+                "Disabled",
+                "Français (FR)",
+                "English (EN)",
+                "Español (ES)",
+                "Deutsch (DE)",
+            )
+            entryValues = arrayOf("", "fr", "en", "es", "de")
+            setDefaultValue("")
+            value = preferredTranslateLang
+            summary = "%s"
+            setOnPreferenceChangeListener { _, newValue ->
+                val selected = newValue.toString().trim().lowercase()
+                globalPrefs.edit().putString(TRANSLATE_LANG_PREF, selected).apply()
+                preferences.edit().putString(TRANSLATE_LANG_PREF, selected).apply()
+                true
+            }
+        }.also(screen::addPreference)
     }
 
     companion object {
@@ -657,6 +738,7 @@ class HentaiPaw(
         private const val API_URL_PREF = "paw_api_url"
         private const val API_SECRET_PREF = "paw_api_secret"
         private const val LANG_DISPLAY_PREF = "paw_lang_display"
+        private const val TRANSLATE_LANG_PREF = "paw_translate_lang"
         private const val CACHED_FILTERS_PREF = "hentaipaw_cached_filters_json"
         private const val FILTERS_LAST_FETCH_PREF = "hentaipaw_filters_last_fetch"
 
