@@ -656,12 +656,12 @@
         "name": "Tachiyomi: HentaiPaw",
         "packageName": "eu.kanade.tachiyomi.extension.all.hentaipaw",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.hentaipaw-v1.6.12.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.hentaipaw-v1.6.13.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.hentaipaw.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106012",
-        "versionName": "1.6.12",
+        "versionCode": "106013",
+        "versionName": "1.6.13",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
