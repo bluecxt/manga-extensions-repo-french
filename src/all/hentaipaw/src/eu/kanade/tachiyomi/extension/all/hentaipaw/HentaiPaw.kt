@@ -638,7 +638,7 @@ class HentaiPaw(
     class SortFilter :
         Filter.Select<String>(
             "Sort by",
-            arrayOf("Latest", "Oldest", "Popular", "Most pages", "Fewest pages", "Random", "Translated"),
+            arrayOf("Latest", "Oldest", "Popular", "Most pages", "Fewest pages", "Random"),
         ) {
         val selectedSort: String
             get() = when (state) {
@@ -647,7 +647,6 @@ class HentaiPaw(
                 3 -> "pages"
                 4 -> "pages_asc"
                 5 -> "random"
-                6 -> "translated"
                 else -> ""
             }
     }
