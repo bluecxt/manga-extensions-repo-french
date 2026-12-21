@@ -442,12 +442,14 @@ class HentaiPaw(
     }
 
     override fun getHomeUrl(): String {
-        val prefLang = preferredTranslateLang
         val currentApiUrl = apiUrl
-        if (prefLang.isNotBlank() && currentApiUrl.isNotBlank()) {
+        if (currentApiUrl.isNotBlank()) {
             val builder = "$currentApiUrl/api/manga/translate-ui".toHttpUrlOrNull()?.newBuilder()
             if (builder != null) {
-                builder.addQueryParameter("lang", prefLang)
+                val prefLang = preferredTranslateLang
+                if (prefLang.isNotBlank()) {
+                    builder.addQueryParameter("lang", prefLang)
+                }
                 val secret = apiSecret
                 if (secret.isNotBlank()) {
                     builder.addQueryParameter("secret", secret)
