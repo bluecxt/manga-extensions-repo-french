@@ -441,6 +441,23 @@ class HentaiPaw(
         else -> "${code.uppercase()} (AI)"
     }
 
+    override fun getHomeUrl(): String {
+        val prefLang = preferredTranslateLang
+        val currentApiUrl = apiUrl
+        if (prefLang.isNotBlank() && currentApiUrl.isNotBlank()) {
+            val builder = "$currentApiUrl/api/manga/translate-ui".toHttpUrlOrNull()?.newBuilder()
+            if (builder != null) {
+                builder.addQueryParameter("lang", prefLang)
+                val secret = apiSecret
+                if (secret.isNotBlank()) {
+                    builder.addQueryParameter("secret", secret)
+                }
+                return builder.build().toString()
+            }
+        }
+        return "https://hentaipaw.com"
+    }
+
     override fun getMangaUrl(manga: SManga): String {
         val id = manga.url.substringAfterLast("/").substringBefore("?")
         val prefLang = preferredTranslateLang
