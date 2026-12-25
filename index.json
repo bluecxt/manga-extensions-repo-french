@@ -2923,6 +2923,26 @@
         ]
       },
       {
+        "name": "Tachiyomi: Black Army",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.blackarmy",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.blackarmy-v1.6.0.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.blackarmy.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106000",
+        "versionName": "1.6.0",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "4414995737762266563",
+            "name": "Black Army",
+            "language": "fr",
+            "homeUrl": "https://blackarmy.fr"
+          }
+        ]
+      },
+      {
         "name": "Tachiyomi: Blue Solo",
         "packageName": "eu.kanade.tachiyomi.extension.fr.bluesolo",
         "resources": {
@@ -3539,6 +3559,46 @@
             "name": "Mangas Origines (unoriginal)",
             "language": "fr",
             "homeUrl": "https://mangas-origines.st"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Nebula Scans",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.nebulascans",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.nebulascans-v1.6.0.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.nebulascans.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106000",
+        "versionName": "1.6.0",
+        "contentWarning": "CONTENT_WARNING_SAFE",
+        "sources": [
+          {
+            "id": "8514406283382264835",
+            "name": "Nebula Scans",
+            "language": "fr",
+            "homeUrl": "https://www.nebula-scans.kdns.fr"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Noble Scans",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.noblescans",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.noblescans-v1.6.1.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.noblescans.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106001",
+        "versionName": "1.6.1",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "1554801063048923990",
+            "name": "Noble Scans",
+            "language": "fr",
+            "homeUrl": "https://noble-scans.com"
           }
         ]
       },
