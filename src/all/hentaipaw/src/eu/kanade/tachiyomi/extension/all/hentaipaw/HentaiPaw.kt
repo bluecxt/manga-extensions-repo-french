@@ -407,7 +407,7 @@ class HentaiPaw(
                 SChapter(
                     url = "/api/manga/$mangaId/pages?lang=$norm",
                     name = "Chapter 1",
-                    chapterNumber = 1.0f,
+                    number = 1.0,
                     scanlators = listOf(translateLangLabel(norm)),
                     dateUpload = baseDate,
                 )
@@ -415,7 +415,7 @@ class HentaiPaw(
             val originalChapter = SChapter(
                 url = "/api/manga/$mangaId/pages",
                 name = "Chapter 1",
-                chapterNumber = 1.0f,
+                number = 1.0,
                 scanlators = listOf("Original"),
                 dateUpload = baseDate,
             )
