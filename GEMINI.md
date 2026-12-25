@@ -40,8 +40,17 @@ Les dépôts parents configurés :
 - **yuzono** : `https://github.com/yuzono/tachiyomi-extensions.git` (Branche par défaut : `main` ou `keiyoushi`)
 - **cursed** : `https://github.com/yuzono/cursed-manga-extensions.git` (Branche : `main` — l'ancienne branche `master` a été supprimée upstream et fusionnée dans `main`)
 
-#### Dernière Maintenance
-- **Date :** 25 Décembre 2026
+#### Dernière Maintenance (25 Décembre 2026 — soir)
+- **État :**
+  - Remotes : `yuzono/main` = `44197b4969` (**137 commits** depuis `6a840e0b80`), `cursed/main` = `971ffe586c` (**60 commits** depuis `21c69787b5`).
+  - **`core` & `lint-rules`** : synchro depuis `yuzono/main` — suppression du constructeur déprécié `SChapter(..., chapterNumber)` (`273296a728`), mapping type→langue d'origine (`2f83458d77`), `kotlin.uuid.Uuid` (`a7a3948942`).
+  - **52 thèmes `lib-multisrc/`** resynchronisés depuis `yuzono/main` (métadonnées tachiyomix 1.7 : `altTitles`, `rating`, `stats`, `extraInfo`, `originalLanguage`, statuts `DROPPED`/`UPCOMING`, `volume`/`number`, chapitres verrouillés).
+  - **20 extensions standards** resynchronisées depuis `yuzono/main` (`src/fr` : 14, `src/en` : 2, `src/all` : 4) + **4 extensions `cursed`** (`ehentai`, `hitomi`, `nhentai`, `pururin`, enfin migrées vers `core` + 1.7 en amont).
+  - **Nouvelle FR importée** : `src/fr/mugiwaranostreaming` (`https://www.mugiwara-no-streaming.com`, `ContentWarning.MIXED`). Le fork passe à 60 modules FR.
+  - **Customs préservés et adaptés** : `src/all/hentaipaw` (`chapterNumber` → `number` dans les 2 appels `SChapter(...)`), `src/fr/lesporoiniens` (métadonnées 1.7 + patch ImgChest conservé, `versionCode = 5`), `src/all/mangadex` (blocs `// BLC` + métadonnées 1.7, `versionCode = 8`), `src/all/mangaball` (blocs `// BLC` + métadonnées 1.7, `versionCode = 9`), `src/all/niadd` (tri/parsing chapitres + métadonnées 1.7, `versionCode = 9`), `src/fr/japscan` et `gradle/` intouchés.
+  - Validation : via GitHub Actions PR (`.github/workflows/build_pull_request.yml`, pas de build Gradle ARM64 local).
+
+#### Maintenance Précédente (25 Décembre 2026 — matin)
 - **État :**
   - Remotes : `yuzono/main` = `6a840e0b80` (**164 commits** depuis le 15/12), `cursed/main` = `21c69787b5` (inchangé).
   - **API tachiyomix 1.7 — métadonnées riches dans `core`** (aucune casse de la 1.6, les anciens membres restent en `@Deprecated` avec conversion via `LibConversions`) :

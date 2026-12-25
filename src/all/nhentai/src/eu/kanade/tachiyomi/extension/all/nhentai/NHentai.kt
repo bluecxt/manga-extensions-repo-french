@@ -7,6 +7,7 @@ import androidx.preference.PreferenceScreen
 import eu.kanade.tachiyomi.source.ConfigurableSource
 import eu.kanade.tachiyomi.source.model.FilterList
 import keiyoushi.annotation.Source
+import keiyoushi.network.DEFAULT_CACHE_CONTROL
 import keiyoushi.network.Fetch
 import keiyoushi.network.fetch
 import keiyoushi.network.get
@@ -32,6 +33,8 @@ import okhttp3.Response
 import uy.kohesive.injekt.api.get
 import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
+import eu.kanade.tachiyomi.source.model.SChapter as AppSChapter
+import eu.kanade.tachiyomi.source.model.SManga as AppSManga
 
 // Concrete so the generated sources keep this class name, which Komikku/SY match their delegated nHentai on
 @Source
@@ -157,8 +160,8 @@ class NHentai(
         val id = manga.url.removeSurrounding("/g/", "/")
         val data = client.get("$apiUrl/galleries/$id", Fetch.XHR).parseAs<Hentai>()
         return SMangaUpdate(
-            manga = if (fetchDetails) data.toSManga(getConfig().thumbServers.random(), displayFullTitle) else manga,
-            chapters = listOf(data.toSChapter()),
+            manga = if (fetchDetails) data.toSManga(getConfig().thumbServers.random(), displayFullTitle, lang == "all") else manga,
+            chapters = listOf(data.toSChapter(lang == "all")),
         )
     }
 
@@ -221,7 +224,7 @@ class NHentai(
 
     // Lookups bypass getMangaUpdate, so mark the result resolved to avoid a second gallery fetch
     private suspend fun getGalleryManga(id: String): SManga = getGallery(id)
-        .toSManga(getConfig().thumbServers.random(), displayFullTitle)
+        .toSManga(getConfig().thumbServers.random(), displayFullTitle, lang == "all")
         .apply { initialized = true }
 
     private suspend fun getGallery(id: String): Hentai = client.get("$apiUrl/galleries/$id", Fetch.XHR).parseAs()
@@ -299,15 +302,28 @@ class NHentai(
         private const val SORT_PREF = "Default sort preference when searching"
     }
 
-    // Used by Komikku's delegated nHentai, which parses the details response into its metadata itself
+    // Used by Komikku's delegated nHentai, which parses the details response into its metadata itself.
+    // It overrides the app's own methods, so these take the app's models, not core's
 
-    fun mangaDetailsRequest(manga: SManga): Request = Request.Builder()
+    fun mangaDetailsRequest(manga: AppSManga): Request = Request.Builder()
         .url("$apiUrl/galleries/${manga.url.removeSurrounding("/g/", "/")}")
         .headers(headers)
+        .cacheControl(DEFAULT_CACHE_CONTROL)
         .fetch(Fetch.XHR)
         .build()
 
-    fun chapterListRequest(manga: SManga): Request = mangaDetailsRequest(manga)
+    fun chapterListRequest(manga: AppSManga): Request = mangaDetailsRequest(manga)
 
-    fun chapterListParse(response: Response): List<SChapter> = listOf(response.parseAs<Hentai>().toSChapter())
+    @Suppress("DEPRECATION")
+    fun chapterListParse(response: Response): List<AppSChapter> {
+        val chapter = response.parseAs<Hentai>().toSChapter(setLanguage = false)
+        return listOf(
+            AppSChapter.create().apply {
+                url = chapter.url
+                name = chapter.name
+                scanlator = chapter.scanlators.joinToString().ifEmpty { null }
+                date_upload = chapter.dateUpload
+            },
+        )
+    }
 }
