@@ -41,7 +41,23 @@ Les dépôts parents configurés :
 - **cursed** : `https://github.com/yuzono/cursed-manga-extensions.git` (Branche : `main` — l'ancienne branche `master` a été supprimée upstream et fusionnée dans `main`)
 
 #### Dernière Maintenance
-- **Date :** 15 Décembre 2026
+- **Date :** 25 Décembre 2026
+- **État :**
+  - Remotes : `yuzono/main` = `6a840e0b80` (**164 commits** depuis le 15/12), `cursed/main` = `21c69787b5` (inchangé).
+  - **API tachiyomix 1.7 — métadonnées riches dans `core`** (aucune casse de la 1.6, les anciens membres restent en `@Deprecated` avec conversion via `LibConversions`) :
+    - `SChapter` : `volume`, `number: Double?` (`NaN` = lire le numéro dans le nom, `null` = chapitre non numéroté ; `chapterNumber: Float` conservé en déprécié), `language`, `contentAccess` (`Open`/`Unlocked`/`Locked`/`Scheduled(unlockAt)`), `note`, `stats` (vues, likes).
+    - `SManga` : `rating`, `altTitles`, `stats`, `externalLinks`, `extraInfo`, `language`/`originalLanguage`, nouveaux statuts `DROPPED`/`UPCOMING`.
+    - `KeiSource` : `getMangaUpdate(...).manga` n'est plus modifié pour forcer `initialized` (le paramètre porte l'info).
+    - `AppSupport` détecte ces membres au runtime ; les apps qui ne les ont pas reçoivent la version 1.6.
+  - **Libs & thèmes** : `lib/webviewpatch` refondu (`StripRequestedWith` → `WebViewPatchSet`, runtime `keiyoushi-runtime` v3) ; thèmes resynchronisés : `madara`, `mangataro` (grosse refonte), `mangak`, `mangacatalog`, `loneseal`, `iken`, `catharsis`, `fuzzydoodle`, `manhwaindo` (les new `blossomscans`, `qwikkomik`, `golgebahcesi` ne sont pas suivis ici).
+  - **Docs** : plugin build-logic `DocsPlugin` (Dokka, `./gradlew :dokkaGenerate`, `failOnWarning = true`) + `docs/` ajouté (6 guides). Le workflow upstream `.github/workflows/docs.yml` n'est **pas** repris (il pointe sur les actions et l'URL de `keiyoushi`).
+  - **Extensions** : `src/fr/scanmanga` (chargement des chapitres + téléchargement), `src/all/allporncomicsco` (passage en `/manga/` + chapitres ajax), `src/all/mangafire` (signature des requêtes avec l'heure serveur, lecture des clés, fix API). **`src/all/hennojin` supprimée** (retirée upstream).
+  - **Non importées (3 nouvelles FR upstream)** : `blackarmy`, `nebulascans`, `noblescans` (+ thème `blossomscans` pour cette dernière) — à demander à l'utilisateur.
+  - Validation : `CI=true ./gradlew compileDebugKotlin` → **BUILD SUCCESSFUL** (aucune migration des customs nécessaire, la 1.7 est rétro-compatible).
+  - **Attention** : `gradle/gradle-daemon-jvm.properties` et `SpotlessPlugin.kt` (RandomUAChecker + `targetExclude("**/build/**")`) sont des fichiers fork : un `git restore --source=yuzono/main -- gradle/` les écrase/supprime — les restaurer depuis `HEAD` après.
+
+#### Maintenance Précédente (15 Décembre 2026)
+- **État :**
 - **État :**
   - Remotes : `yuzono/main` = `e49126a5b7` (**238 commits** depuis le 30/11), `cursed/main` = `21c69787b5` (**28 commits**).
   - **Refonte majeure des modèles de source** (upstream #21741 « use Core source models », #21746 « Vendor extensions-lib as a stub module and drop libVersion ») : les modèles vivent dans `core` (`keiyoushi.source.model.*`) et non plus dans `eu.kanade.tachiyomi.source.model.*`. Champs en camelCase (`thumbnailUrl`, `dateUpload`, `updateStrategy`, `chapterNumber`, `scanlators`, `genres`, `status = SManga.Status.*`), `SMangaUpdate.manga()` appelé, et nouvelles méthodes `KeiSource` : `getPopularMangaList`, `getLatestMangaList`, `getMangaUpdate`, `getRelatedMangaList` (les anciennes `getPopularManga`/`getLatestUpdates`/`getPageList`/`getImageUrl` deviennent `final` et délèguent via `toLib()`/`toCore()`). Un `SManga`/`SChapter` se construit toujours via `SManga.create()`/`SChapter.create()` (déprécié).
