@@ -12,12 +12,12 @@
         "name": "Tachiyomi: Akuma",
         "packageName": "eu.kanade.tachiyomi.extension.all.akuma",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.akuma-v1.6.12.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.akuma-v1.6.13.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.akuma.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106012",
-        "versionName": "1.6.12",
+        "versionCode": "106013",
+        "versionName": "1.6.13",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -188,12 +188,12 @@
         "name": "Tachiyomi: AllPornComics.co",
         "packageName": "eu.kanade.tachiyomi.extension.all.allporncomicsco",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.allporncomicsco-v1.6.68.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.allporncomicsco-v1.6.69.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.allporncomicsco.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106068",
-        "versionName": "1.6.68",
+        "versionCode": "106069",
+        "versionName": "1.6.69",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -208,12 +208,12 @@
         "name": "Tachiyomi: E-Hentai",
         "packageName": "eu.kanade.tachiyomi.extension.all.ehentai",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.ehentai-v1.6.2.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.ehentai-v1.6.3.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.ehentai.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106002",
-        "versionName": "1.6.2",
+        "versionCode": "106003",
+        "versionName": "1.6.3",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -324,12 +324,12 @@
         "name": "Tachiyomi: 3Hentai",
         "packageName": "eu.kanade.tachiyomi.extension.all.hentai3",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.hentai3-v1.6.9.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.hentai3-v1.6.10.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.hentai3.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106009",
-        "versionName": "1.6.9",
+        "versionCode": "106010",
+        "versionName": "1.6.10",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -506,12 +506,12 @@
         "name": "Tachiyomi: HentaiEnvy",
         "packageName": "eu.kanade.tachiyomi.extension.all.hentaienvy",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.hentaienvy-v1.6.13.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.hentaienvy-v1.6.14.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.hentaienvy.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106013",
-        "versionName": "1.6.13",
+        "versionCode": "106014",
+        "versionName": "1.6.14",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -568,12 +568,12 @@
         "name": "Tachiyomi: HentaiEra",
         "packageName": "eu.kanade.tachiyomi.extension.all.hentaiera",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.hentaiera-v1.6.14.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.hentaiera-v1.6.15.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.hentaiera.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106014",
-        "versionName": "1.6.14",
+        "versionCode": "106015",
+        "versionName": "1.6.15",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -710,12 +710,12 @@
         "name": "Tachiyomi: HentaiZap",
         "packageName": "eu.kanade.tachiyomi.extension.all.hentaizap",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.hentaizap-v1.6.14.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.hentaizap-v1.6.15.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.hentaizap.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106014",
-        "versionName": "1.6.14",
+        "versionCode": "106015",
+        "versionName": "1.6.15",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -772,12 +772,12 @@
         "name": "Tachiyomi: Hitomi",
         "packageName": "eu.kanade.tachiyomi.extension.all.hitomi",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.hitomi-v1.6.44.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.hitomi-v1.6.45.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.hitomi.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106044",
-        "versionName": "1.6.44",
+        "versionCode": "106045",
+        "versionName": "1.6.45",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -962,12 +962,12 @@
         "name": "Tachiyomi: IMHentai",
         "packageName": "eu.kanade.tachiyomi.extension.all.imhentai",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.imhentai-v1.6.28.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.imhentai-v1.6.29.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.imhentai.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106028",
-        "versionName": "1.6.28",
+        "versionCode": "106029",
+        "versionName": "1.6.29",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -1024,12 +1024,12 @@
         "name": "Tachiyomi: Punk Records",
         "packageName": "eu.kanade.tachiyomi.extension.all.littlegarden",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.littlegarden-v1.6.4.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.littlegarden-v1.6.5.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.littlegarden.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106004",
-        "versionName": "1.6.4",
+        "versionCode": "106005",
+        "versionName": "1.6.5",
         "contentWarning": "CONTENT_WARNING_SAFE",
         "sources": [
           {
@@ -1044,12 +1044,12 @@
         "name": "Tachiyomi: Manga18Me",
         "packageName": "eu.kanade.tachiyomi.extension.all.manga18me",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.manga18me-v1.6.2.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.manga18me-v1.6.3.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.manga18me.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106002",
-        "versionName": "1.6.2",
+        "versionCode": "106003",
+        "versionName": "1.6.3",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -1070,12 +1070,12 @@
         "name": "Tachiyomi: Manga Ball",
         "packageName": "eu.kanade.tachiyomi.extension.all.mangaball",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.mangaball-v1.6.8.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.mangaball-v1.6.9.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.mangaball.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106008",
-        "versionName": "1.6.8",
+        "versionCode": "106009",
+        "versionName": "1.6.9",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -1336,12 +1336,12 @@
         "name": "Tachiyomi: MangaDex",
         "packageName": "eu.kanade.tachiyomi.extension.all.mangadex",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.mangadex-v1.6.7.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.mangadex-v1.6.8.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.mangadex.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106007",
-        "versionName": "1.6.7",
+        "versionCode": "106008",
+        "versionName": "1.6.8",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -2508,12 +2508,12 @@
         "name": "Tachiyomi: NHentai",
         "packageName": "eu.kanade.tachiyomi.extension.all.nhentai",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.nhentai-v1.6.2.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.nhentai-v1.6.3.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.nhentai.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106002",
-        "versionName": "1.6.2",
+        "versionCode": "106003",
+        "versionName": "1.6.3",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -2546,12 +2546,12 @@
         "name": "Tachiyomi: NHentai.xxx",
         "packageName": "eu.kanade.tachiyomi.extension.all.nhentaixxx",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.nhentaixxx-v1.6.13.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.nhentaixxx-v1.6.14.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.nhentaixxx.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106013",
-        "versionName": "1.6.13",
+        "versionCode": "106014",
+        "versionName": "1.6.14",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -2584,12 +2584,12 @@
         "name": "Tachiyomi: Niadd",
         "packageName": "eu.kanade.tachiyomi.extension.all.niadd",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.niadd-v1.6.8.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.niadd-v1.6.9.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.niadd.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106008",
-        "versionName": "1.6.8",
+        "versionCode": "106009",
+        "versionName": "1.6.9",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -2640,12 +2640,12 @@
         "name": "Tachiyomi: PandaChaika",
         "packageName": "eu.kanade.tachiyomi.extension.all.pandachaika",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.pandachaika-v1.6.3.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.pandachaika-v1.6.4.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.pandachaika.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106003",
-        "versionName": "1.6.3",
+        "versionCode": "106004",
+        "versionName": "1.6.4",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -2684,12 +2684,12 @@
         "name": "Tachiyomi: Pururin",
         "packageName": "eu.kanade.tachiyomi.extension.all.pururin",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.pururin-v1.6.3.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-all.pururin-v1.6.4.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.all.pururin.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106003",
-        "versionName": "1.6.3",
+        "versionCode": "106004",
+        "versionName": "1.6.4",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -2716,12 +2716,12 @@
         "name": "Tachiyomi: Mangago",
         "packageName": "eu.kanade.tachiyomi.extension.en.mangago",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-en.mangago-v1.6.46.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-en.mangago-v1.6.47.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.en.mangago.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106046",
-        "versionName": "1.6.46",
+        "versionCode": "106047",
+        "versionName": "1.6.47",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -2736,12 +2736,12 @@
         "name": "Tachiyomi: Mangakakalot",
         "packageName": "eu.kanade.tachiyomi.extension.en.mangakakalot",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-en.mangakakalot-v1.6.32.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-en.mangakakalot-v1.6.33.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.en.mangakakalot.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106032",
-        "versionName": "1.6.32",
+        "versionCode": "106033",
+        "versionName": "1.6.33",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -2760,12 +2760,12 @@
         "name": "Tachiyomi: Manganato",
         "packageName": "eu.kanade.tachiyomi.extension.en.manganelo",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-en.manganelo-v1.6.28.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-en.manganelo-v1.6.29.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.en.manganelo.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106028",
-        "versionName": "1.6.28",
+        "versionCode": "106029",
+        "versionName": "1.6.29",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -2786,12 +2786,12 @@
         "name": "Tachiyomi: Read Comics Online",
         "packageName": "eu.kanade.tachiyomi.extension.en.readcomicsonline",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-en.readcomicsonline-v1.6.5.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-en.readcomicsonline-v1.6.6.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.en.readcomicsonline.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106005",
-        "versionName": "1.6.5",
+        "versionCode": "106006",
+        "versionName": "1.6.6",
         "contentWarning": "CONTENT_WARNING_SAFE",
         "sources": [
           {
@@ -2866,12 +2866,12 @@
         "name": "Tachiyomi: Astral-Manga",
         "packageName": "eu.kanade.tachiyomi.extension.fr.astralmanga",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.astralmanga-v1.6.2.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.astralmanga-v1.6.3.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.astralmanga.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106002",
-        "versionName": "1.6.2",
+        "versionCode": "106003",
+        "versionName": "1.6.3",
         "contentWarning": "CONTENT_WARNING_SAFE",
         "sources": [
           {
@@ -2966,12 +2966,12 @@
         "name": "Tachiyomi: Comics Tracker",
         "packageName": "eu.kanade.tachiyomi.extension.fr.comicstracker",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.comicstracker-v1.6.1.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.comicstracker-v1.6.2.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.comicstracker.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106001",
-        "versionName": "1.6.1",
+        "versionCode": "106002",
+        "versionName": "1.6.2",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -2986,12 +2986,12 @@
         "name": "Tachiyomi: CrunchyScan (unoriginal)",
         "packageName": "eu.kanade.tachiyomi.extension.fr.crunchyscan",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.crunchyscan-v1.6.3.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.crunchyscan-v1.6.4.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.crunchyscan.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106003",
-        "versionName": "1.6.3",
+        "versionCode": "106004",
+        "versionName": "1.6.4",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -3006,12 +3006,12 @@
         "name": "Tachiyomi: Epsilon Scan",
         "packageName": "eu.kanade.tachiyomi.extension.fr.epsilonscan",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.epsilonscan-v1.6.6.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.epsilonscan-v1.6.7.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.epsilonscan.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106006",
-        "versionName": "1.6.6",
+        "versionCode": "106007",
+        "versionName": "1.6.7",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -3066,12 +3066,12 @@
         "name": "Tachiyomi: Hentai Origines",
         "packageName": "eu.kanade.tachiyomi.extension.fr.hentaiorigines",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.hentaiorigines-v1.6.59.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.hentaiorigines-v1.6.60.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.hentaiorigines.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106059",
-        "versionName": "1.6.59",
+        "versionCode": "106060",
+        "versionName": "1.6.60",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -3106,12 +3106,12 @@
         "name": "Tachiyomi: Hentai-Scantrad",
         "packageName": "eu.kanade.tachiyomi.extension.fr.hentaiscantrad",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.hentaiscantrad-v1.6.70.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.hentaiscantrad-v1.6.71.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.hentaiscantrad.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106070",
-        "versionName": "1.6.70",
+        "versionCode": "106071",
+        "versionName": "1.6.71",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -3126,12 +3126,12 @@
         "name": "Tachiyomi: HentaiZone",
         "packageName": "eu.kanade.tachiyomi.extension.fr.hentaizone",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.hentaizone-v1.6.68.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.hentaizone-v1.6.69.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.hentaizone.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106068",
-        "versionName": "1.6.68",
+        "versionCode": "106069",
+        "versionName": "1.6.69",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -3166,12 +3166,12 @@
         "name": "Tachiyomi: Hot Manga",
         "packageName": "eu.kanade.tachiyomi.extension.fr.hotmanga",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.hotmanga-v1.6.1.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.hotmanga-v1.6.2.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.hotmanga.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106001",
-        "versionName": "1.6.1",
+        "versionCode": "106002",
+        "versionName": "1.6.2",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -3226,12 +3226,12 @@
         "name": "Tachiyomi: Japscan (unoriginal)",
         "packageName": "eu.kanade.tachiyomi.extension.fr.japscanst",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.japscanst-v1.6.1.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.japscanst-v1.6.2.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.japscanst.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106001",
-        "versionName": "1.6.1",
+        "versionCode": "106002",
+        "versionName": "1.6.2",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -3246,12 +3246,12 @@
         "name": "Tachiyomi: Komiko",
         "packageName": "eu.kanade.tachiyomi.extension.fr.komiko",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.komiko-v1.6.1.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.komiko-v1.6.2.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.komiko.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106001",
-        "versionName": "1.6.1",
+        "versionCode": "106002",
+        "versionName": "1.6.2",
         "contentWarning": "CONTENT_WARNING_SAFE",
         "sources": [
           {
@@ -3286,12 +3286,12 @@
         "name": "Tachiyomi: Lelmanga",
         "packageName": "eu.kanade.tachiyomi.extension.fr.lelmanga",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.lelmanga-v1.6.3.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.lelmanga-v1.6.4.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.lelmanga.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106003",
-        "versionName": "1.6.3",
+        "versionCode": "106004",
+        "versionName": "1.6.4",
         "contentWarning": "CONTENT_WARNING_SAFE",
         "sources": [
           {
@@ -3306,12 +3306,12 @@
         "name": "Tachiyomi: Lelscan-VF",
         "packageName": "eu.kanade.tachiyomi.extension.fr.lelscanvf",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.lelscanvf-v1.6.2.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.lelscanvf-v1.6.3.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.lelscanvf.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106002",
-        "versionName": "1.6.2",
+        "versionCode": "106003",
+        "versionName": "1.6.3",
         "contentWarning": "CONTENT_WARNING_SAFE",
         "sources": [
           {
@@ -3326,12 +3326,12 @@
         "name": "Tachiyomi: Les Poroiniens",
         "packageName": "eu.kanade.tachiyomi.extension.fr.lesporoiniens",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.lesporoiniens-v1.6.4.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.lesporoiniens-v1.6.5.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.lesporoiniens.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106004",
-        "versionName": "1.6.4",
+        "versionCode": "106005",
+        "versionName": "1.6.5",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -3346,12 +3346,12 @@
         "name": "Tachiyomi: Ma Brute",
         "packageName": "eu.kanade.tachiyomi.extension.fr.mabrute",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.mabrute-v1.6.67.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.mabrute-v1.6.68.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.mabrute.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106067",
-        "versionName": "1.6.67",
+        "versionCode": "106068",
+        "versionName": "1.6.68",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -3386,12 +3386,12 @@
         "name": "Tachiyomi: Mangadraft (unoriginal)",
         "packageName": "eu.kanade.tachiyomi.extension.fr.mangadraftst",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.mangadraftst-v1.6.1.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.mangadraftst-v1.6.2.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.mangadraftst.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106001",
-        "versionName": "1.6.1",
+        "versionCode": "106002",
+        "versionName": "1.6.2",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -3406,12 +3406,12 @@
         "name": "Tachiyomi: MangaHub.fr",
         "packageName": "eu.kanade.tachiyomi.extension.fr.mangahubfr",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.mangahubfr-v1.6.70.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.mangahubfr-v1.6.71.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.mangahubfr.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106070",
-        "versionName": "1.6.70",
+        "versionCode": "106071",
+        "versionName": "1.6.71",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -3426,12 +3426,12 @@
         "name": "Tachiyomi: Mangakawaii",
         "packageName": "eu.kanade.tachiyomi.extension.fr.mangakawaii",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.mangakawaii-v1.6.2.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.mangakawaii-v1.6.3.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.mangakawaii.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106002",
-        "versionName": "1.6.2",
+        "versionCode": "106003",
+        "versionName": "1.6.3",
         "contentWarning": "CONTENT_WARNING_SAFE",
         "sources": [
           {
@@ -3486,12 +3486,12 @@
         "name": "Tachiyomi: Mangaplexe",
         "packageName": "eu.kanade.tachiyomi.extension.fr.mangaplexe",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.mangaplexe-v1.6.1.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.mangaplexe-v1.6.2.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.mangaplexe.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106001",
-        "versionName": "1.6.1",
+        "versionCode": "106002",
+        "versionName": "1.6.2",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -3506,12 +3506,12 @@
         "name": "Tachiyomi: Manga-Scantrad",
         "packageName": "eu.kanade.tachiyomi.extension.fr.mangascantrad",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.mangascantrad-v1.6.72.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.mangascantrad-v1.6.73.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.mangascantrad.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106072",
-        "versionName": "1.6.72",
+        "versionCode": "106073",
+        "versionName": "1.6.73",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -3526,12 +3526,12 @@
         "name": "Tachiyomi: Mangas Ka\u00ef",
         "packageName": "eu.kanade.tachiyomi.extension.fr.mangasoriginesfr",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.mangasoriginesfr-v1.6.63.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.mangasoriginesfr-v1.6.64.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.mangasoriginesfr.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106063",
-        "versionName": "1.6.63",
+        "versionCode": "106064",
+        "versionName": "1.6.64",
         "contentWarning": "CONTENT_WARNING_SAFE",
         "sources": [
           {
@@ -3546,12 +3546,12 @@
         "name": "Tachiyomi: Mangas Origines (unoriginal)",
         "packageName": "eu.kanade.tachiyomi.extension.fr.mangasoriginesst",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.mangasoriginesst-v1.6.1.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.mangasoriginesst-v1.6.2.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.mangasoriginesst.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106001",
-        "versionName": "1.6.1",
+        "versionCode": "106002",
+        "versionName": "1.6.2",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -3563,15 +3563,35 @@
         ]
       },
       {
-        "name": "Tachiyomi: Nebula Scans",
-        "packageName": "eu.kanade.tachiyomi.extension.fr.nebulascans",
+        "name": "Tachiyomi: Mugiwara-no Streaming",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.mugiwaranostreaming",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.nebulascans-v1.6.0.apk",
-          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.nebulascans.png"
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.mugiwaranostreaming-v1.6.0.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.mugiwaranostreaming.png"
         },
         "extensionLib": "1.6",
         "versionCode": "106000",
         "versionName": "1.6.0",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "2181238246662024047",
+            "name": "Mugiwara-no Streaming",
+            "language": "fr",
+            "homeUrl": "https://www.mugiwara-no-streaming.com"
+          }
+        ]
+      },
+      {
+        "name": "Tachiyomi: Nebula Scans",
+        "packageName": "eu.kanade.tachiyomi.extension.fr.nebulascans",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.nebulascans-v1.6.1.apk",
+          "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.nebulascans.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106001",
+        "versionName": "1.6.1",
         "contentWarning": "CONTENT_WARNING_SAFE",
         "sources": [
           {
@@ -3586,12 +3606,12 @@
         "name": "Tachiyomi: Noble Scans",
         "packageName": "eu.kanade.tachiyomi.extension.fr.noblescans",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.noblescans-v1.6.1.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.noblescans-v1.6.2.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.noblescans.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106001",
-        "versionName": "1.6.1",
+        "versionCode": "106002",
+        "versionName": "1.6.2",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -3626,12 +3646,12 @@
         "name": "Tachiyomi: Ortega Scans",
         "packageName": "eu.kanade.tachiyomi.extension.fr.ortegascans",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.ortegascans-v1.6.6.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.ortegascans-v1.6.7.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.ortegascans.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106006",
-        "versionName": "1.6.6",
+        "versionCode": "106007",
+        "versionName": "1.6.7",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -3646,12 +3666,12 @@
         "name": "Tachiyomi: Pantheon Scan",
         "packageName": "eu.kanade.tachiyomi.extension.fr.pantheonscan",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.pantheonscan-v1.6.68.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.pantheonscan-v1.6.69.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.pantheonscan.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106068",
-        "versionName": "1.6.68",
+        "versionCode": "106069",
+        "versionName": "1.6.69",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -3766,12 +3786,12 @@
         "name": "Tachiyomi: Scan VF",
         "packageName": "eu.kanade.tachiyomi.extension.fr.scanvf",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.scanvf-v1.6.2.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.scanvf-v1.6.3.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.scanvf.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106002",
-        "versionName": "1.6.2",
+        "versionCode": "106003",
+        "versionName": "1.6.3",
         "contentWarning": "CONTENT_WARNING_SAFE",
         "sources": [
           {
@@ -3786,12 +3806,12 @@
         "name": "Tachiyomi: Soft Epsilon Scan",
         "packageName": "eu.kanade.tachiyomi.extension.fr.softepsilonscan",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.softepsilonscan-v1.6.6.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.softepsilonscan-v1.6.7.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.softepsilonscan.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106006",
-        "versionName": "1.6.6",
+        "versionCode": "106007",
+        "versionName": "1.6.7",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -3806,12 +3826,12 @@
         "name": "Tachiyomi: Solaris Scans",
         "packageName": "eu.kanade.tachiyomi.extension.fr.solarisscans",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.solarisscans-v1.6.4.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.solarisscans-v1.6.5.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.solarisscans.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106004",
-        "versionName": "1.6.4",
+        "versionCode": "106005",
+        "versionName": "1.6.5",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -3826,12 +3846,12 @@
         "name": "Tachiyomi: Sushi-Scan",
         "packageName": "eu.kanade.tachiyomi.extension.fr.sushiscan",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.sushiscan-v1.6.21.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.sushiscan-v1.6.22.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.sushiscan.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106021",
-        "versionName": "1.6.21",
+        "versionCode": "106022",
+        "versionName": "1.6.22",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -3846,12 +3866,12 @@
         "name": "Tachiyomi: Sushiscan (unoriginal)",
         "packageName": "eu.kanade.tachiyomi.extension.fr.sushiscanst",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.sushiscanst-v1.6.1.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.sushiscanst-v1.6.2.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.sushiscanst.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106001",
-        "versionName": "1.6.1",
+        "versionCode": "106002",
+        "versionName": "1.6.2",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -3866,12 +3886,12 @@
         "name": "Tachiyomi: Toon FR",
         "packageName": "eu.kanade.tachiyomi.extension.fr.toonfr",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.toonfr-v1.6.68.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.toonfr-v1.6.69.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.toonfr.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106068",
-        "versionName": "1.6.68",
+        "versionCode": "106069",
+        "versionName": "1.6.69",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -3886,12 +3906,12 @@
         "name": "Tachiyomi: Univers Otaku (unoriginal)",
         "packageName": "eu.kanade.tachiyomi.extension.fr.universotakust",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.universotakust-v1.6.1.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.universotakust-v1.6.2.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.universotakust.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106001",
-        "versionName": "1.6.1",
+        "versionCode": "106002",
+        "versionName": "1.6.2",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -3906,12 +3926,12 @@
         "name": "Tachiyomi: Yurei Scan",
         "packageName": "eu.kanade.tachiyomi.extension.fr.yureiscan",
         "resources": {
-          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.yureiscan-v1.6.1.apk",
+          "apkUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/apk/tachiyomi-fr.yureiscan-v1.6.2.apk",
           "iconUrl": "https://raw.githubusercontent.com/bluecxt/manga-extensions-repo-french/repo/icon/eu.kanade.tachiyomi.extension.fr.yureiscan.png"
         },
         "extensionLib": "1.6",
-        "versionCode": "106001",
-        "versionName": "1.6.1",
+        "versionCode": "106002",
+        "versionName": "1.6.2",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
