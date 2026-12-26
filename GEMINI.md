@@ -40,7 +40,17 @@ Les dépôts parents configurés :
 - **yuzono** : `https://github.com/yuzono/tachiyomi-extensions.git` (Branche par défaut : `main` ou `keiyoushi`)
 - **cursed** : `https://github.com/yuzono/cursed-manga-extensions.git` (Branche : `main` — l'ancienne branche `master` a été supprimée upstream et fusionnée dans `main`)
 
-#### Dernière Maintenance (25 Décembre 2026 — soir)
+#### Dernière Maintenance (26 Décembre 2026)
+- **État :**
+  - Remotes : `yuzono/main` = `77c6655648` (**62 commits** depuis `44197b4969`), `cursed/main` = `971ffe586c` (inchangé).
+  - **`core`** : lecture des IDs de trackers depuis les liens (`0c94e2c5a2`), mapping étendu types/pays → langue (`805280718d`).
+  - **14 thèmes `lib-multisrc/`** resynchronisés (`fuzzydoodle`, `grouple`, `inkstory`, `libgroup`, `madara`, `mangak`, `mangataro`, `mangathemesia`, `mangaworld`, `multichan`, `natsuid`, `senkuro`, `vinetheme`, `zeistmanga`).
+  - **3 extensions suivies** resynchronisées : `src/fr/astralmanga` (fix *Latest* + filtre genres, `#22457`), `src/fr/blackarmy`, `src/all/mangafire` (métadonnées 1.7 / trackers / langue d'origine).
+  - **Nouvelle FR importée** : `src/fr/toonkr` (`https://toonkr.org`, `ContentWarning.NSFW`, standalone). Le fork passe à 61 modules FR.
+  - **Customs & `gradle/`** : intouchés (aucune modif upstream).
+  - Push direct sur `main` (validation via `.github/workflows/build_push.yml`).
+
+#### Maintenance Précédente (25 Décembre 2026 — soir)
 - **État :**
   - Remotes : `yuzono/main` = `44197b4969` (**137 commits** depuis `6a840e0b80`), `cursed/main` = `971ffe586c` (**60 commits** depuis `21c69787b5`).
   - **`core` & `lint-rules`** : synchro depuis `yuzono/main` — suppression du constructeur déprécié `SChapter(..., chapterNumber)` (`273296a728`), mapping type→langue d'origine (`2f83458d77`), `kotlin.uuid.Uuid` (`a7a3948942`).
