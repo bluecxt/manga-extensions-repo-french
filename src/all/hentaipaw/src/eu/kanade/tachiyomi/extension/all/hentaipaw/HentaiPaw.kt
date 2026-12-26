@@ -48,29 +48,47 @@ class HentaiPaw(
 
     private val apiUrl: String
         get() {
+            cachedApiUrl?.let { return it }
             val global = globalPrefs.getString(API_URL_PREF, "")?.trim().orEmpty().removeSuffix("/")
-            if (global.isNotEmpty()) return global
+            if (global.isNotEmpty()) {
+                cachedApiUrl = global
+                cachedApiHost = global.toHttpUrlOrNull()?.host
+                return global
+            }
 
             // Fallback: search source-specific preferences and migrate to global
             val fromSource = preferences.getString(API_URL_PREF, "")?.trim().orEmpty().removeSuffix("/")
             if (fromSource.isNotEmpty()) {
                 Log.d(TAG, "[$lang] Migrating API URL from source pref to global: $fromSource")
                 globalPrefs.edit().putString(API_URL_PREF, fromSource).apply()
+                cachedApiUrl = fromSource
+                cachedApiHost = fromSource.toHttpUrlOrNull()?.host
                 return fromSource
             }
             return ""
         }
 
+    private val apiHost: String?
+        get() {
+            if (cachedApiUrl == null) apiUrl
+            return cachedApiHost
+        }
+
     private val apiSecret: String
         get() {
+            cachedApiSecret?.let { return it }
             val global = globalPrefs.getString(API_SECRET_PREF, "")?.trim().orEmpty()
-            if (global.isNotEmpty()) return global
+            if (global.isNotEmpty()) {
+                cachedApiSecret = global
+                return global
+            }
 
             // Fallback: search source-specific preferences and migrate to global
             val fromSource = preferences.getString(API_SECRET_PREF, "")?.trim().orEmpty()
             if (fromSource.isNotEmpty()) {
                 Log.d(TAG, "[$lang] Migrating secret from source pref to global (len=${fromSource.length})")
                 globalPrefs.edit().putString(API_SECRET_PREF, fromSource).apply()
+                cachedApiSecret = fromSource
                 return fromSource
             }
             return ""
@@ -117,7 +135,7 @@ class HentaiPaw(
         addInterceptor { chain ->
             val request = chain.request()
             val requestHost = request.url.host
-            val currentApiHost = apiUrl.toHttpUrlOrNull()?.host
+            val currentApiHost = apiHost
 
             if (currentApiHost != null && requestHost == currentApiHost) {
                 val secret = apiSecret
@@ -144,8 +162,6 @@ class HentaiPaw(
         }
         return this
     }
-
-    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO + kotlinx.coroutines.SupervisorJob())
 
     private val jsonSerializer by lazy {
         kotlinx.serialization.json.Json {
@@ -283,79 +299,103 @@ class HentaiPaw(
                 addQueryParameter("q", query.trim())
             }
 
+            val tagInc = mutableListOf<String>()
+            val tagExc = mutableListOf<String>()
+            val artistInc = mutableListOf<String>()
+            val artistExc = mutableListOf<String>()
+            val charInc = mutableListOf<String>()
+            val charExc = mutableListOf<String>()
+            val parodyInc = mutableListOf<String>()
+            val parodyExc = mutableListOf<String>()
+            val groupInc = mutableListOf<String>()
+            val groupExc = mutableListOf<String>()
+            var multiLang: MultiLanguageFilter? = null
+            var minPages: Int? = null
+            var maxPages: Int? = null
+            var downloadedOnly = false
+            var translatedOnly = false
+            var sortFilter: SortFilter? = null
+
+            fun addCsv(target: MutableList<String>, raw: String) {
+                if (raw.isEmpty()) return
+                raw.splitToSequence(',').map { it.trim() }.filter { it.isNotEmpty() }.forEach { target.add(it) }
+            }
+
+            // Single pass over all filters (no reflection, no intermediate lists)
+            for (filter in allFilters) {
+                when (filter) {
+                    is MultiLanguageFilter -> if (multiLang == null) multiLang = filter
+                    is TagCheckBox -> if (filter.isIncluded()) {
+                        tagInc.add(filter.id.toString())
+                    } else if (filter.isExcluded()) {
+                        tagExc.add(filter.id.toString())
+                    }
+                    is TagIncludeFilter -> addCsv(tagInc, filter.state.trim())
+                    is TagExcludeFilter -> addCsv(tagExc, filter.state.trim())
+                    is ArtistCheckBox -> if (filter.isIncluded()) {
+                        artistInc.add(filter.id.toString())
+                    } else if (filter.isExcluded()) {
+                        artistExc.add(filter.id.toString())
+                    }
+                    is ArtistIncludeFilter -> addCsv(artistInc, filter.state.trim())
+                    is ArtistExcludeFilter -> addCsv(artistExc, filter.state.trim())
+                    is CharacterCheckBox -> if (filter.isIncluded()) {
+                        charInc.add(filter.id.toString())
+                    } else if (filter.isExcluded()) {
+                        charExc.add(filter.id.toString())
+                    }
+                    is CharacterIncludeFilter -> addCsv(charInc, filter.state.trim())
+                    is CharacterExcludeFilter -> addCsv(charExc, filter.state.trim())
+                    is ParodyCheckBox -> if (filter.isIncluded()) {
+                        parodyInc.add(filter.id.toString())
+                    } else if (filter.isExcluded()) {
+                        parodyExc.add(filter.id.toString())
+                    }
+                    is ParodyIncludeFilter -> addCsv(parodyInc, filter.state.trim())
+                    is ParodyExcludeFilter -> addCsv(parodyExc, filter.state.trim())
+                    is GroupCheckBox -> if (filter.isIncluded()) {
+                        groupInc.add(filter.id.toString())
+                    } else if (filter.isExcluded()) {
+                        groupExc.add(filter.id.toString())
+                    }
+                    is GroupIncludeFilter -> addCsv(groupInc, filter.state.trim())
+                    is GroupExcludeFilter -> addCsv(groupExc, filter.state.trim())
+                    is MinPagesFilter -> if (minPages == null) minPages = filter.state.trim().toIntOrNull()
+                    is MaxPagesFilter -> if (maxPages == null) maxPages = filter.state.trim().toIntOrNull()
+                    is DownloadedOnlyFilter -> if (filter.state) downloadedOnly = true
+                    is TranslatedOnlyFilter -> if (filter.state) translatedOnly = true
+                    is SortFilter -> if (sortFilter == null) sortFilter = filter
+                    else -> {}
+                }
+            }
+
             // Language filtering
             if (apiLang != null) {
                 addQueryParameter("lang", apiLang!!)
             } else {
-                val multiLang = allFilters.filterIsInstance<MultiLanguageFilter>().firstOrNull()
-                val selectedLangs = multiLang?.state?.filter { it.state }?.map { it.code } ?: emptyList()
+                val selectedLangs = multiLang?.state?.filter { it.state }?.map { it.code }.orEmpty()
                 if (selectedLangs.isNotEmpty()) {
                     addQueryParameter("langs", selectedLangs.joinToString(","))
                 }
             }
 
-            fun <C : FacetTriState, I : Filter.Text, E : Filter.Text> extractFacet(
-                triStateClass: Class<C>,
-                includeClass: Class<I>,
-                excludeClass: Class<E>,
-                incParam: String,
-                excParam: String,
-            ) {
-                val matching = allFilters.filter { triStateClass.isInstance(it) }
-                    .map { it as FacetTriState }
-                val includedIds = matching.filter { it.isIncluded() }.map { it.id.toString() }
-                val excludedIds = matching.filter { it.isExcluded() }.map { it.id.toString() }
+            if (tagInc.isNotEmpty()) addQueryParameter("tag", tagInc.distinct().joinToString(","))
+            if (tagExc.isNotEmpty()) addQueryParameter("exclude_tag", tagExc.distinct().joinToString(","))
+            if (artistInc.isNotEmpty()) addQueryParameter("artist", artistInc.distinct().joinToString(","))
+            if (artistExc.isNotEmpty()) addQueryParameter("exclude_artist", artistExc.distinct().joinToString(","))
+            if (charInc.isNotEmpty()) addQueryParameter("character", charInc.distinct().joinToString(","))
+            if (charExc.isNotEmpty()) addQueryParameter("exclude_character", charExc.distinct().joinToString(","))
+            if (parodyInc.isNotEmpty()) addQueryParameter("parody", parodyInc.distinct().joinToString(","))
+            if (parodyExc.isNotEmpty()) addQueryParameter("exclude_parody", parodyExc.distinct().joinToString(","))
+            if (groupInc.isNotEmpty()) addQueryParameter("group", groupInc.distinct().joinToString(","))
+            if (groupExc.isNotEmpty()) addQueryParameter("exclude_group", groupExc.distinct().joinToString(","))
 
-                val textInc = allFilters.filter { includeClass.isInstance(it) }
-                    .map { (it as Filter.Text).state.trim() }
-                    .firstOrNull().orEmpty()
-
-                val textExc = allFilters.filter { excludeClass.isInstance(it) }
-                    .map { (it as Filter.Text).state.trim() }
-                    .firstOrNull().orEmpty()
-
-                val includes = mutableListOf<String>()
-                includes.addAll(includedIds)
-                if (textInc.isNotEmpty()) {
-                    textInc.split(",").map { it.trim() }.filter { it.isNotEmpty() }.forEach { includes.add(it) }
-                }
-                if (includes.isNotEmpty()) {
-                    addQueryParameter(incParam, includes.distinct().joinToString(","))
-                }
-
-                val excludes = mutableListOf<String>()
-                excludes.addAll(excludedIds)
-                if (textExc.isNotEmpty()) {
-                    textExc.split(",").map { it.trim() }.filter { it.isNotEmpty() }.forEach { excludes.add(it) }
-                }
-                if (excludes.isNotEmpty()) {
-                    addQueryParameter(excParam, excludes.distinct().joinToString(","))
-                }
-            }
-
-            extractFacet(TagCheckBox::class.java, TagIncludeFilter::class.java, TagExcludeFilter::class.java, "tag", "exclude_tag")
-            extractFacet(ArtistCheckBox::class.java, ArtistIncludeFilter::class.java, ArtistExcludeFilter::class.java, "artist", "exclude_artist")
-            extractFacet(CharacterCheckBox::class.java, CharacterIncludeFilter::class.java, CharacterExcludeFilter::class.java, "character", "exclude_character")
-            extractFacet(ParodyCheckBox::class.java, ParodyIncludeFilter::class.java, ParodyExcludeFilter::class.java, "parody", "exclude_parody")
-            extractFacet(GroupCheckBox::class.java, GroupIncludeFilter::class.java, GroupExcludeFilter::class.java, "group", "exclude_group")
-
-            allFilters.filterIsInstance<MinPagesFilter>().firstOrNull()?.state?.trim()?.toIntOrNull()?.let {
-                addQueryParameter("min_pages", it.toString())
-            }
-            allFilters.filterIsInstance<MaxPagesFilter>().firstOrNull()?.state?.trim()?.toIntOrNull()?.let {
-                addQueryParameter("max_pages", it.toString())
-            }
-
-            if (allFilters.filterIsInstance<DownloadedOnlyFilter>().firstOrNull()?.state == true) {
-                addQueryParameter("downloaded", "true")
-            }
-
-            if (allFilters.filterIsInstance<TranslatedOnlyFilter>().firstOrNull()?.state == true) {
-                addQueryParameter("translated", "true")
-            }
+            minPages?.let { addQueryParameter("min_pages", it.toString()) }
+            maxPages?.let { addQueryParameter("max_pages", it.toString()) }
+            if (downloadedOnly) addQueryParameter("downloaded", "true")
+            if (translatedOnly) addQueryParameter("translated", "true")
 
             // Sorting & Seed
-            val sortFilter = allFilters.filterIsInstance<SortFilter>().firstOrNull()
             val sort = sortFilter?.selectedSort.orEmpty()
             if (sort.isNotEmpty()) {
                 addQueryParameter("sort", sort)
@@ -516,7 +556,7 @@ class HentaiPaw(
 
         val builder = Request.Builder().url(fullUrl)
         val requestHost = fullUrl.toHttpUrlOrNull()?.host
-        val currentApiHost = apiUrl.toHttpUrlOrNull()?.host
+        val currentApiHost = apiHost
 
         if (currentApiHost != null && requestHost == currentApiHost) {
             val secret = apiSecret
@@ -694,6 +734,8 @@ class HentaiPaw(
                 Log.d(TAG, "[$lang] Setting new API URL: $newUrl")
                 globalPrefs.edit().putString(API_URL_PREF, newUrl).apply()
                 preferences.edit().putString(API_URL_PREF, newUrl).apply()
+                cachedApiUrl = newUrl.ifEmpty { null }
+                cachedApiHost = newUrl.takeIf { it.isNotEmpty() }?.toHttpUrlOrNull()?.host
                 summary = newUrl.ifBlank { "Not configured" }
                 if (newUrl.isNotBlank() && apiSecret.isNotBlank()) {
                     scope.launch { fetchPopularFiltersAsync(force = true) }
@@ -714,6 +756,7 @@ class HentaiPaw(
                 Log.d(TAG, "[$lang] Setting new API secret (len=${secret.length})")
                 globalPrefs.edit().putString(API_SECRET_PREF, secret).apply()
                 preferences.edit().putString(API_SECRET_PREF, secret).apply()
+                cachedApiSecret = secret.ifEmpty { null }
                 summary = if (secret.isNotBlank()) "••••••••" else "Not configured"
                 if (apiUrl.isNotBlank() && secret.isNotBlank()) {
                     scope.launch { fetchPopularFiltersAsync(force = true) }
@@ -774,6 +817,17 @@ class HentaiPaw(
         private const val TRANSLATE_LANG_PREF = "paw_translate_lang"
         private const val CACHED_FILTERS_PREF = "hentaipaw_cached_filters_json"
         private const val FILTERS_LAST_FETCH_PREF = "hentaipaw_filters_last_fetch"
+
+        private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO + kotlinx.coroutines.SupervisorJob())
+
+        @Volatile
+        private var cachedApiUrl: String? = null
+
+        @Volatile
+        private var cachedApiHost: String? = null
+
+        @Volatile
+        private var cachedApiSecret: String? = null
 
         @Volatile
         private var inMemoryFilters: FilterOptionsDto? = null
