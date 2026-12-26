@@ -294,17 +294,17 @@ class HentaiPaw(
                 }
             }
 
-            fun <C : FacetCheckBox, I : Filter.Text, E : Filter.Text> extractFacet(
-                checkboxClass: Class<C>,
+            fun <C : FacetTriState, I : Filter.Text, E : Filter.Text> extractFacet(
+                triStateClass: Class<C>,
                 includeClass: Class<I>,
                 excludeClass: Class<E>,
                 incParam: String,
                 excParam: String,
             ) {
-                val checkedIds = allFilters.filter { checkboxClass.isInstance(it) }
-                    .map { it as FacetCheckBox }
-                    .filter { it.state }
-                    .map { it.id.toString() }
+                val matching = allFilters.filter { triStateClass.isInstance(it) }
+                    .map { it as FacetTriState }
+                val includedIds = matching.filter { it.isIncluded() }.map { it.id.toString() }
+                val excludedIds = matching.filter { it.isExcluded() }.map { it.id.toString() }
 
                 val textInc = allFilters.filter { includeClass.isInstance(it) }
                     .map { (it as Filter.Text).state.trim() }
@@ -315,19 +315,21 @@ class HentaiPaw(
                     .firstOrNull().orEmpty()
 
                 val includes = mutableListOf<String>()
-                includes.addAll(checkedIds)
+                includes.addAll(includedIds)
                 if (textInc.isNotEmpty()) {
                     textInc.split(",").map { it.trim() }.filter { it.isNotEmpty() }.forEach { includes.add(it) }
                 }
                 if (includes.isNotEmpty()) {
-                    addQueryParameter(incParam, includes.joinToString(","))
+                    addQueryParameter(incParam, includes.distinct().joinToString(","))
                 }
 
+                val excludes = mutableListOf<String>()
+                excludes.addAll(excludedIds)
                 if (textExc.isNotEmpty()) {
-                    val excludes = textExc.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-                    if (excludes.isNotEmpty()) {
-                        addQueryParameter(excParam, excludes.joinToString(","))
-                    }
+                    textExc.split(",").map { it.trim() }.filter { it.isNotEmpty() }.forEach { excludes.add(it) }
+                }
+                if (excludes.isNotEmpty()) {
+                    addQueryParameter(excParam, excludes.distinct().joinToString(","))
                 }
             }
 
@@ -402,8 +404,13 @@ class HentaiPaw(
             } catch (_: Exception) {
                 null
             }
-            val translatedChapters = dtoForChapters?.availableTranslations.orEmpty().distinct().map { code ->
-                val norm = code.trim().lowercase()
+            val prefLang = preferredTranslateLang
+            val sortedTranslations = dtoForChapters?.availableTranslations.orEmpty()
+                .map { it.trim().lowercase() }
+                .filter { it.isNotEmpty() }
+                .distinct()
+                .sortedBy { if (prefLang.isNotBlank() && it == prefLang) 0 else 1 }
+            val translatedChapters = sortedTranslations.map { norm ->
                 SChapter(
                     url = "/api/manga/$mangaId/pages?lang=$norm",
                     name = "Chapter 1",
@@ -462,12 +469,14 @@ class HentaiPaw(
 
     override fun getMangaUrl(manga: SManga): String {
         val id = manga.url.substringAfterLast("/").substringBefore("?")
-        val prefLang = preferredTranslateLang
         val currentApiUrl = apiUrl
-        if (prefLang.isNotBlank() && currentApiUrl.isNotBlank()) {
+        if (currentApiUrl.isNotBlank()) {
             val builder = "$currentApiUrl/api/manga/$id/translate-ui".toHttpUrlOrNull()?.newBuilder()
             if (builder != null) {
-                builder.addQueryParameter("lang", prefLang)
+                val prefLang = preferredTranslateLang
+                if (prefLang.isNotBlank()) {
+                    builder.addQueryParameter("lang", prefLang)
+                }
                 val secret = apiSecret
                 if (secret.isNotBlank()) {
                     builder.addQueryParameter("secret", secret)
@@ -566,10 +575,10 @@ class HentaiPaw(
 
     // Filter Models
     open class FoldableFilter(name: String, filters: List<Filter<*>>) : Filter.Group<Filter<*>>(name, filters)
-    open class FacetCheckBox(name: String, val id: Int) : Filter.CheckBox(name)
+    open class FacetTriState(name: String, val id: Int) : Filter.TriState(name)
 
     // Tags
-    class TagCheckBox(name: String, id: Int) : FacetCheckBox(name, id)
+    class TagCheckBox(name: String, id: Int) : FacetTriState(name, id)
     class TagIncludeFilter : Filter.Text("Include tag (+)")
     class TagExcludeFilter : Filter.Text("Exclude tag (-)")
     class TagFoldable(tags: List<FilterItemDto>) :
@@ -579,7 +588,7 @@ class HentaiPaw(
         )
 
     // Artists
-    class ArtistCheckBox(name: String, id: Int) : FacetCheckBox(name, id)
+    class ArtistCheckBox(name: String, id: Int) : FacetTriState(name, id)
     class ArtistIncludeFilter : Filter.Text("Include artist (+)")
     class ArtistExcludeFilter : Filter.Text("Exclude artist (-)")
     class ArtistFoldable(artists: List<FilterItemDto>) :
@@ -589,7 +598,7 @@ class HentaiPaw(
         )
 
     // Characters
-    class CharacterCheckBox(name: String, id: Int) : FacetCheckBox(name, id)
+    class CharacterCheckBox(name: String, id: Int) : FacetTriState(name, id)
     class CharacterIncludeFilter : Filter.Text("Include character (+)")
     class CharacterExcludeFilter : Filter.Text("Exclude character (-)")
     class CharacterFoldable(characters: List<FilterItemDto>) :
@@ -599,7 +608,7 @@ class HentaiPaw(
         )
 
     // Parodies
-    class ParodyCheckBox(name: String, id: Int) : FacetCheckBox(name, id)
+    class ParodyCheckBox(name: String, id: Int) : FacetTriState(name, id)
     class ParodyIncludeFilter : Filter.Text("Include parody (+)")
     class ParodyExcludeFilter : Filter.Text("Exclude parody (-)")
     class ParodyFoldable(parodies: List<FilterItemDto>) :
@@ -609,7 +618,7 @@ class HentaiPaw(
         )
 
     // Groups
-    class GroupCheckBox(name: String, id: Int) : FacetCheckBox(name, id)
+    class GroupCheckBox(name: String, id: Int) : FacetTriState(name, id)
     class GroupIncludeFilter : Filter.Text("Include group (+)")
     class GroupExcludeFilter : Filter.Text("Exclude group (-)")
     class GroupFoldable(groups: List<FilterItemDto>) :
@@ -686,6 +695,9 @@ class HentaiPaw(
                 globalPrefs.edit().putString(API_URL_PREF, newUrl).apply()
                 preferences.edit().putString(API_URL_PREF, newUrl).apply()
                 summary = newUrl.ifBlank { "Not configured" }
+                if (newUrl.isNotBlank() && apiSecret.isNotBlank()) {
+                    scope.launch { fetchPopularFiltersAsync(force = true) }
+                }
                 true
             }
         }.also(screen::addPreference)
@@ -703,6 +715,9 @@ class HentaiPaw(
                 globalPrefs.edit().putString(API_SECRET_PREF, secret).apply()
                 preferences.edit().putString(API_SECRET_PREF, secret).apply()
                 summary = if (secret.isNotBlank()) "••••••••" else "Not configured"
+                if (apiUrl.isNotBlank() && secret.isNotBlank()) {
+                    scope.launch { fetchPopularFiltersAsync(force = true) }
+                }
                 true
             }
         }.also(screen::addPreference)
