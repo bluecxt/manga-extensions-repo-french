@@ -40,7 +40,17 @@ Les dépôts parents configurés :
 - **yuzono** : `https://github.com/yuzono/tachiyomi-extensions.git` (Branche par défaut : `main` ou `keiyoushi`)
 - **cursed** : `https://github.com/yuzono/cursed-manga-extensions.git` (Branche : `main` — l'ancienne branche `master` a été supprimée upstream et fusionnée dans `main`)
 
-#### Dernière Maintenance (26 Décembre 2026)
+#### Dernière Maintenance (28 Décembre 2026)
+- **État :**
+  - Remotes : `yuzono/main` = `a88e23c2c3` (**113 commits** depuis `77c6655648`), `cursed/main` = `971ffe586c` (inchangé).
+  - **4 thèmes `lib-multisrc/`** resynchronisés : `comiciviewer` (`#22536`), `mccms` (`#22530`), `uzaymanga` (`#22487`), `zeistmanga` (`#22496`, `ZeistMangaFilters.kt` → `Filters.kt`).
+  - **Extensions suivies resynchronisées** : `src/fr/sushiscan` (`#22554`), `src/fr/nebulascans` (`#22580`), `src/fr/yureiscan` (`#22525`), `src/all/allporncomicsco` (`#22591`).
+  - **`src/fr/lesporoiniens`** : migrée sur la nouvelle API (`#22572`, `versionCode = 6`). Le patch custom `IMGCHEST_DELETED_MESSAGE` n'est plus nécessaire (plus aucune référence à ImgChest).
+  - **`src/all/mangadex`** : resynchronisée (`#22403`, `versionCode = 9`) avec les 4 blocs `// BLC -->` conservés (la préférence persistée `hasAvailableChapters` par langue n'existe toujours pas en amont).
+  - **2 nouvelles FR importées** : `src/fr/lelscannet` (`https://lelscan.net`, SAFE), `src/fr/onvatrad` (`https://onvatrad.net`, NSFW). Le fork passe à 63 modules FR.
+  - Push direct sur `main` (validation via `.github/workflows/build_push.yml`).
+
+#### Maintenance Précédente (26 Décembre 2026)
 - **État :**
   - Remotes : `yuzono/main` = `77c6655648` (**62 commits** depuis `44197b4969`), `cursed/main` = `971ffe586c` (inchangé).
   - **`core`** : lecture des IDs de trackers depuis les liens (`0c94e2c5a2`), mapping étendu types/pays → langue (`805280718d`).
