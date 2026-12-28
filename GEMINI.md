@@ -198,14 +198,14 @@ git restore --source=yuzono/main -- src/fr/nouvelle_extension
 
 ### Extensions Custom / Modifiées (Ne pas écraser depuis l'upstream)
 - **`src/fr/japscan`** : **100 % indépendante de l'upstream — ne JAMAIS la resynchroniser.**
-  - L'upstream (`yuzono/main`) contient encore un `src/fr/japscan`, mais notre version a divergé volontairement de ~1 600 lignes (3 fichiers locaux contre 4 upstream : `SearchResultDto.kt` supprimé, `ImageUtils.kt` ajouté).
-  - `versionCode = 77` avec le commentaire `// upstream: none` (numérotation fork, découplée de l'upstream).
-  - Capture des pages en **une passe via socket loopback** (`ServerSocket(0, 64, 127.0.0.1)`) plutôt que par le bridge JS — le bridge reste en repli.
-  - `ImageUtils.kt` : résolution automatique du challenge d'images Japscan (`orderUuidsByImageVerticality`, `trySolveCustomChallenge`).
-  - `ReaderScripts.kt` : scripts de lecture fork (déchiffrement, pilote WebView, timings) — 1 085 lignes contre 646 upstream ; `Japscan.kt` : 1 230 lignes contre 490 upstream.
-  - `lib:twocaptcha` (fork-only) pour la résolution Cloudflare Turnstile via `createCloudflareInterceptor`.
-  - Déduplication SHA-256 et cache local des pages.
-  - **Aucun `git restore --source=yuzono/main -- src/fr/japscan` : toute évolution Japscan se fait à la main, côté fork.**
+  - Architecture fork en **6 fichiers Kotlin** (au lieu du pilotage WebView complet upstream) :
+    - `TableLearning.kt` : récupère une seule fois par build de `reader.js` l'alphabet de substitution de 62 caractères via un hook `String.prototype.replace` en WebView.
+    - `JapscanCrypto.kt` : déchiffre en Kotlin le payload de la page chapitre (balise custom + attributs `data-*` rotatifs + offset + alphabet + base64).
+    - `HttpCapture.kt` : lecture des chapitres en HTTP direct (1 requête HTML + images CDN en parallèle) avec gestion fine du captcha (`CaptchaOutcome` : `Accepted`, `TooFast`, `Expired`, `Wrong`, `RateLimited`, `Unreadable`).
+    - `CookieSync.kt` : synchronisation des cookies entre `CookieManager` WebView et `OkHttpClient` (clearance Cloudflare).
+    - `ImageUtils.kt` : résolution automatique du captcha d'images en bandes (`Bitmap.getPixels`).
+    - `Japscan.kt` : source principale (`versionCode = 86 // upstream: none`, numérotation fork découplée de l'upstream).
+  - **Aucun `git restore --source=yuzono/main -- src/fr/japscan` : toute évolution Japscan se fait à la main, côté fork.** (L'upstream `#21711` du 07/12/2026 ne sert que de référence si Japscan refond son lecteur JS.)
 - **`src/all/niadd`** : Modifiée pour corriger le formatage et l'ordre des chapitres (API `keiyoushi.source.model` depuis le 15/12/2026, champs camelCase) :
   - Parsing corrigé du nom de chapitre ciblant `span.chp-title` (évite de concaténer vues et date dans le titre).
   - Parsing étendu du numéro de chapitre (`CHAPTER_NUMBER_REGEX` gérant Vol/Volume, Ch/Chapitre, Capitulo).
