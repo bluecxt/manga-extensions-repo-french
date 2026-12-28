@@ -318,7 +318,7 @@ class HentaiPaw(
 
             fun addCsv(target: MutableList<String>, raw: String) {
                 if (raw.isEmpty()) return
-                raw.splitToSequence(',').map { it.trim() }.filter { it.isNotEmpty() }.forEach { target.add(it) }
+                raw.splitToSequence(';').map { it.trim() }.filter { it.isNotEmpty() }.forEach { target.add(it) }
             }
 
             // Single pass over all filters (no reflection, no intermediate lists)
@@ -619,8 +619,8 @@ class HentaiPaw(
 
     // Tags
     class TagCheckBox(name: String, id: Int) : FacetTriState(name, id)
-    class TagIncludeFilter : Filter.Text("Include tag (+)")
-    class TagExcludeFilter : Filter.Text("Exclude tag (-)")
+    class TagIncludeFilter : Filter.Text("Include tag (+, ; separated)")
+    class TagExcludeFilter : Filter.Text("Exclude tag (-, ; separated)")
     class TagFoldable(tags: List<FilterItemDto>) :
         FoldableFilter(
             "Tags",
@@ -629,8 +629,8 @@ class HentaiPaw(
 
     // Artists
     class ArtistCheckBox(name: String, id: Int) : FacetTriState(name, id)
-    class ArtistIncludeFilter : Filter.Text("Include artist (+)")
-    class ArtistExcludeFilter : Filter.Text("Exclude artist (-)")
+    class ArtistIncludeFilter : Filter.Text("Include artist (+, ; separated)")
+    class ArtistExcludeFilter : Filter.Text("Exclude artist (-, ; separated)")
     class ArtistFoldable(artists: List<FilterItemDto>) :
         FoldableFilter(
             "Artists",
@@ -639,8 +639,8 @@ class HentaiPaw(
 
     // Characters
     class CharacterCheckBox(name: String, id: Int) : FacetTriState(name, id)
-    class CharacterIncludeFilter : Filter.Text("Include character (+)")
-    class CharacterExcludeFilter : Filter.Text("Exclude character (-)")
+    class CharacterIncludeFilter : Filter.Text("Include character (+, ; separated)")
+    class CharacterExcludeFilter : Filter.Text("Exclude character (-, ; separated)")
     class CharacterFoldable(characters: List<FilterItemDto>) :
         FoldableFilter(
             "Characters",
@@ -649,8 +649,8 @@ class HentaiPaw(
 
     // Parodies
     class ParodyCheckBox(name: String, id: Int) : FacetTriState(name, id)
-    class ParodyIncludeFilter : Filter.Text("Include parody (+)")
-    class ParodyExcludeFilter : Filter.Text("Exclude parody (-)")
+    class ParodyIncludeFilter : Filter.Text("Include parody (+, ; separated)")
+    class ParodyExcludeFilter : Filter.Text("Exclude parody (-, ; separated)")
     class ParodyFoldable(parodies: List<FilterItemDto>) :
         FoldableFilter(
             "Parodies",
@@ -659,8 +659,8 @@ class HentaiPaw(
 
     // Groups
     class GroupCheckBox(name: String, id: Int) : FacetTriState(name, id)
-    class GroupIncludeFilter : Filter.Text("Include group (+)")
-    class GroupExcludeFilter : Filter.Text("Exclude group (-)")
+    class GroupIncludeFilter : Filter.Text("Include group (+, ; separated)")
+    class GroupExcludeFilter : Filter.Text("Exclude group (-, ; separated)")
     class GroupFoldable(groups: List<FilterItemDto>) :
         FoldableFilter(
             "Groups",
