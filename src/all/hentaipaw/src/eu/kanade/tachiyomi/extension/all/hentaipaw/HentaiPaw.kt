@@ -374,21 +374,21 @@ class HentaiPaw(
                 addQueryParameter("lang", apiLang!!)
             } else {
                 val selectedLangs = multiLang?.state?.filter { it.state }?.map { it.code }.orEmpty()
-                if (selectedLangs.isNotEmpty()) {
-                    addQueryParameter("langs", selectedLangs.joinToString(","))
+                for (code in selectedLangs) {
+                    addQueryParameter("langs", code)
                 }
             }
 
-            if (tagInc.isNotEmpty()) addQueryParameter("tag", tagInc.distinct().joinToString(","))
-            if (tagExc.isNotEmpty()) addQueryParameter("exclude_tag", tagExc.distinct().joinToString(","))
-            if (artistInc.isNotEmpty()) addQueryParameter("artist", artistInc.distinct().joinToString(","))
-            if (artistExc.isNotEmpty()) addQueryParameter("exclude_artist", artistExc.distinct().joinToString(","))
-            if (charInc.isNotEmpty()) addQueryParameter("character", charInc.distinct().joinToString(","))
-            if (charExc.isNotEmpty()) addQueryParameter("exclude_character", charExc.distinct().joinToString(","))
-            if (parodyInc.isNotEmpty()) addQueryParameter("parody", parodyInc.distinct().joinToString(","))
-            if (parodyExc.isNotEmpty()) addQueryParameter("exclude_parody", parodyExc.distinct().joinToString(","))
-            if (groupInc.isNotEmpty()) addQueryParameter("group", groupInc.distinct().joinToString(","))
-            if (groupExc.isNotEmpty()) addQueryParameter("exclude_group", groupExc.distinct().joinToString(","))
+            for (v in tagInc.distinct()) addQueryParameter("tag", v)
+            for (v in tagExc.distinct()) addQueryParameter("exclude_tag", v)
+            for (v in artistInc.distinct()) addQueryParameter("artist", v)
+            for (v in artistExc.distinct()) addQueryParameter("exclude_artist", v)
+            for (v in charInc.distinct()) addQueryParameter("character", v)
+            for (v in charExc.distinct()) addQueryParameter("exclude_character", v)
+            for (v in parodyInc.distinct()) addQueryParameter("parody", v)
+            for (v in parodyExc.distinct()) addQueryParameter("exclude_parody", v)
+            for (v in groupInc.distinct()) addQueryParameter("group", v)
+            for (v in groupExc.distinct()) addQueryParameter("exclude_group", v)
 
             minPages?.let { addQueryParameter("min_pages", it.toString()) }
             maxPages?.let { addQueryParameter("max_pages", it.toString()) }
